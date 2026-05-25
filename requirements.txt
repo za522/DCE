@@ -1,0 +1,18 @@
+# Core dependencies
+beautifulsoup4>=4.11.0
+lxml>=4.9.0
+Pillow>=10.0.0
+imagehash>=4.3.0
+requests>=2.31.0
+PyYAML>=6.0.0
+
+# Preview / visualisation
+matplotlib>=3.7.0
+
+# Curation web UI (optional — only needed for --web mode)
+streamlit>=1.30.0
+
+# Fast annotation UI backend (optional — React/FastAPI MVP)
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0

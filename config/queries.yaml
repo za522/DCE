@@ -1,0 +1,29 @@
+hard_negative:
+- pen on ground outdoor
+- marker pen pavement
+- cigarette butt on ground
+- cigarette stub pavement
+- stick on ground path
+- small twig pavement
+- plastic straw ground outdoor
+- plastic debris small outdoor
+- lip balm tube ground
+- lighter on ground outdoor
+- USB stick lost ground
+- battery AA ground outdoor
+- candy wrapper tube ground
+- glue stick ground
+- small plastic tube debris outdoor
+- mascara tube on ground
+- inhaler on ground
+- lip balm on ground
+- marker pen on ground
+- small torch on ground
+negative:
+- clean park pavement
+- empty street gutter
+- outdoor ground texture grass
+- sidewalk cracks debris
+- garden path no litter
+positive:
+- vape litter

@@ -1,0 +1,206 @@
+# UAVape Project Status
+
+This is the live tracking document for current implementation state, decisions, known issues, and next steps. Keep `README.md` stable and use this file for day-to-day project status.
+
+## Current Project State
+
+UAVape is a semi-automated dataset construction pipeline for disposable vape litter detection. The core pipeline remains Python-first:
+
+`scrape / ingest images -> deduplicate / audit -> curate approve/reject -> add failure-mode metadata -> SAM-assisted annotation -> COCO master annotations -> dataset audit/report -> YOLO export -> later YOLO training/evaluation`
+
+Current focus is dataset construction and annotation tooling, not YOLO training, geotagging, cleanup mapping, user accounts, deployment, or unrelated product features.
+
+Current approximate dataset state:
+
+- Review queue: 4 images
+- Curated images: 216 images
+- Rejected images: 544 images
+- Curated positives visible in the React/FastAPI annotation app: 86
+- Annotated positives from COCO: 6 before the latest manual annotation session; this may increase as annotations are accepted
+- Unannotated positives from COCO: 80 before the latest manual annotation session
+- COCO master: `data/annotations/coco_master.json`
+- Active metadata: `data/metadata/download_log.jsonl`
+
+## Completed Stage 1: React/FastAPI Annotation MVP
+
+Stage 1 replaces only the slow interactive Streamlit SAM 2 annotation workflow with a purpose-built React/FastAPI interface. The existing Python pipeline remains the data engine.
+
+Completed backend:
+
+- `backend/main.py`
+- `backend/services/image_service.py`
+- `backend/services/coco_service.py`
+- `backend/services/metadata_service.py`
+- `backend/services/sam_service.py`
+- API endpoints for status, curated-positive image pools, image serving, annotations, SAM 2 proposals, accept, delete, replace, metadata read, and audit/export wrappers
+
+Completed frontend:
+
+- `frontend/` Vite React app
+- Annotated/unannotated image split
+- Fast image canvas with instant client-side point marker
+- Persistent accepted annotation overlays
+- Current SAM 2 proposal overlay
+- Accept as new annotation
+- Delete selected annotation
+- Replace selected annotation
+- Read-only selected-image metadata panel
+
+Manual Stage 1 verification accepted:
+
+- Selecting an unannotated image works
+- Clicking a vape is smooth
+- SAM 2 proposal generation works
+- Accept appends a new COCO annotation
+- Image moves from unannotated to annotated
+- Adding a second annotation to the same image works
+- Both accepted overlays remain visible
+- Deleting one annotation leaves the other visible
+- Replacing an annotation keeps counts correct
+
+## Current Run Commands
+
+Python setup:
+
+```bash
+cd /Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+FastAPI backend:
+
+```bash
+cd /Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset
+.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+React frontend:
+
+```bash
+cd /Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/frontend
+npm install
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Streamlit fallback/reference UI:
+
+```bash
+cd /Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset
+streamlit run scripts/_curate_web_ui.py
+```
+
+Validation commands:
+
+```bash
+python3 scripts/audit_annotations.py
+.venv/bin/python scripts/convert_coco_to_yolo.py
+```
+
+## Current Verification
+
+Latest checks:
+
+- `python3 scripts/audit_annotations.py`: passed with 0 errors / 0 warnings
+- `.venv/bin/python scripts/convert_coco_to_yolo.py`: completed successfully
+- React production build: passed
+- FastAPI backend startup: passed
+- Curated positives API: returned expected curated-positive pool
+- SAM 2 propose endpoint: returned proposals through the existing subprocess worker
+
+## Current Blockers And Known TODOs
+
+### YOLO Export Split State
+
+TODO: Revisit YOLO export after annotation + dataset split workflow is finalised. Current `convert_coco_to_yolo.py` runs successfully but exports `0` labels/boxes because annotated images are not yet included in the active `train`/`val`/`test` export split.
+
+Do not treat this as a COCO annotation failure if `scripts/audit_annotations.py` passes. The likely issue is the active split/export state, not the annotation storage format.
+
+### SAM 3 Access
+
+SAM 3 integration code exists but is disabled because Hugging Face/Meta gated model access is not approved yet. Do not remove SAM 3 code.
+
+### SAM 2 Model Cold Start
+
+SAM 2 currently runs through `scripts/_sam2_worker.py` in the isolated `../external/sam2_venv`. This keeps heavy PyTorch/SAM dependencies out of the main app environment. Model reload overhead remains a future optimization; a warm worker/server is deferred until needed.
+
+## Stage 2 Planned Scope
+
+Stage 2 should expand the React/FastAPI app while preserving the existing Python pipeline:
+
+- Review/curation panel for review images
+- Approve as positive / negative / hard_negative
+- Reject image flow
+- Basic metadata editing for failure-mode fields
+- Better dataset status/dashboard counts
+- Export/audit panel for running existing scripts and viewing outputs
+- Optional scraper/ingest panel only after annotation + curation are stable
+
+Deferred until later:
+
+- Warm SAM 2 worker/server
+- Full scraper UX
+- Batch metadata editing
+- YOLO training/evaluation
+- Cloud deployment, user accounts, permissions, or general annotation SaaS features
+
+## Safety Constraints
+
+- Do not delete or move images unexpectedly.
+- Do not reset metadata.
+- Do not remove Streamlit yet; keep it as fallback/reference.
+- Do not remove SAM 3 integration.
+- Do not make SAM 2 or SAM 3 hard dependencies for app startup.
+- SAM 2 outputs are proposals until accepted.
+- Before every write to `data/annotations/coco_master.json`, create a timestamped backup.
+- Accepted annotations live in `data/annotations/coco_master.json`.
+- Multiple vapes in one image are represented by multiple COCO annotations with the same `image_id`.
+- COCO `category_id = 1` for vape.
+- YOLO `class_id = 0` is generated later after conversion.
+- Accept as new annotation appends by default.
+- Replace only happens when explicitly selected.
+- Delete removes only the selected annotation.
+- Do not commit secrets/tokens.
+- Avoid broad rewrites of the existing Python pipeline.
+
+## Data And Git Checkpoint Notes
+
+This project folder has been initialized as its own Git repository:
+
+```bash
+/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset
+```
+
+The `.gitignore` intentionally excludes large/generated/local artifacts:
+
+- `.venv/`
+- `../external/`, `external/`, SAM envs
+- `frontend/node_modules/`
+- `frontend/dist/`
+- `data/images/`
+- `data/videos/`
+- `data/labels/`
+- SAM proposal/overlay folders
+- COCO backup files
+- model/checkpoint files
+- generated reports such as `dataset.yaml`, `annotation_audit.json`, manifest/report files
+- secrets/tokens/env files
+
+Recommended checkpoint contents:
+
+- Commit code/config/docs.
+- Commit `data/annotations/coco_master.json` because it is the authoritative annotation state and currently small.
+- Commit essential metadata JSONL files where useful for project state.
+- Do not commit raw/review/curated/rejected image datasets unless Git LFS or another dataset storage plan is chosen.
+
+Largest intentionally excluded local folders at the time of repo initialization:
+
+- `.venv/`: about 549 MB
+- `data/images/`: about 116 MB
+- `frontend/node_modules/`: about 84 MB
+- `data/annotations/sam_assist_proposals/`: about 1.2 MB
+
+## Archived Handoff
+
+`CODEX_HANDOFF_REPO_AUDIT.md` is now an archived historical handoff. Use this `PROJECT_STATUS.md` file for current implementation status and roadmap.

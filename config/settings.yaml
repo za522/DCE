@@ -1,0 +1,192 @@
+# =============================================================================
+# Global Pipeline Settings
+# =============================================================================
+
+# --- Scraper ---
+max_images_per_query: 50
+download_timeout: 30          # seconds per image download
+rate_limit_delay: 3.0         # seconds between queries (higher = less rate-limiting)
+
+# --- Cleaner ---
+min_resolution: [150, 150]    # minimum [width, height] in pixels
+target_size: 640              # resize longest edge to this (preserving aspect ratio)
+
+# --- Ingest ---
+ingest:
+  preserve_original: true       # keep full-res copy in originals_dir before resizing
+
+# --- Deduplicator ---
+hash_threshold: 8             # max hamming distance for near-duplicate detection
+
+# --- Splitter ---
+split_ratios: [0.70, 0.15, 0.15]  # train / val / test
+random_seed: 42
+
+# --- Curation Workflow ---
+curation_workflow:
+  stages: ["raw", "review", "curated", "rejected"]
+  default_source_for_split: "curated"
+  allow_skip_review: true     # allows --source review/raw in splitter
+
+# --- Manifest ---
+manifest:
+  output_path: "data/metadata/manifest.csv"
+  columns:
+    - "filename"
+    - "image_category"
+    - "object_class"
+    - "source_type"
+    - "capture_type"
+    - "split"
+    - "curation_stage"
+    - "label_status"
+    - "annotation_type"
+    - "has_vape"
+    - "num_vapes"
+    - "surface"
+    - "condition"
+    - "scale_band"
+    - "group_id"
+
+# --- Paths (relative to project root) ---
+paths:
+  queries_file: "config/queries.yaml"
+  raw_dir: "data/images/raw"
+  originals_dir: "data/images/originals"
+  review_dir: "data/images/review"
+  curated_dir: "data/images/curated"
+  rejected_dir: "data/images/rejected"
+  thumbnail_dir: "data/images/thumbnails"
+  train_dir: "data/images/train"
+  val_dir: "data/images/val"
+  test_dir: "data/images/test"
+  labels_dir: "data/labels"
+  metadata_dir: "data/metadata"
+  download_log: "data/metadata/download_log.jsonl"
+  curation_log: "data/metadata/curation_log.jsonl"
+  annotations_dir: "data/annotations"
+  coco_master: "data/annotations/coco_master.json"
+  videos_dir: "data/videos"
+
+# --- Annotation ---
+annotation:
+  tool: "external"  # Assuming external tool like CVAT, Label Studio, Roboflow
+
+# --- Valid Source Types (for validation) ---
+valid_source_types:
+  - "web"
+  - "ground_capture"
+  - "drone_capture"
+  - "robot_capture"
+  - "synthetic"
+
+# --- Valid Categories ---
+valid_categories:
+  - "positive"
+  - "negative"
+  - "hard_negative"
+
+valid_capture_types:
+  - "product_photo"
+  - "overhead_photo"
+  - "drone_frame"
+  - "video_frame"
+  - "ground_context"
+  - "composite"
+  - "ai_generated"
+  - "unknown"
+
+valid_surfaces:
+  - "grass"
+  - "pavement"
+  - "gravel"
+  - "leaves"
+  - "soil"
+  - "curb"
+  - "indoor"
+  - "unknown"
+
+valid_conditions:
+  - "intact"
+  - "crushed"
+  - "dirty"
+  - "wet"
+  - "partial"
+  - "unknown"
+
+valid_scale_bands:
+  - "small"
+  - "medium"
+  - "large"
+  - "unknown"
+
+valid_height_bands:
+  - "close"
+  - "low"
+  - "medium"
+  - "high"
+  - "unknown"
+
+valid_background_clutter:
+  - "low"
+  - "medium"
+  - "high"
+  - "unknown"
+
+valid_motion_blur:
+  - "none"
+  - "low"
+  - "medium"
+  - "high"
+  - "unknown"
+
+valid_annotation_types:
+  - "none"
+  - "bbox"
+  - "polygon"
+  - "mask"
+  - "obb"
+
+valid_synthetic_methods:
+  - "none"
+  - "object_paste"
+  - "ai_generated"
+  - "style_transfer"
+  - "unknown"
+
+# --- YOLO ---
+yolo:
+  num_classes: 1
+  class_names: ["vape"]
+  output_yaml: "dataset.yaml"
+
+# --- SAM 2 Annotation Assistant ---
+sam_assist:
+  enabled: true
+  backend: "sam2"
+  device: "mps"  # "cuda", "mps", or "cpu"
+  model_size: "tiny"
+  checkpoint_path: "facebook/sam2.1-hiera-tiny"
+  output_dir: "data/annotations/sam_assist_proposals"
+  prompt_modes:
+    - point
+    - box
+  score_threshold: 0.5
+  max_detections_per_image: 5
+
+# --- SAM 3 Assistant (PENDING - gated access) ---
+sam3:
+  enabled: false
+  backend: "huggingface_transformers"  # "meta_official" or "huggingface_transformers" or "none"
+  repo_path: null
+  checkpoint_path: null
+  device: "mps" # "cuda", "mps", or "cpu"
+  default_prompts:
+    - "vape"
+    - "discarded vape"
+    - "electronic cigarette"
+    - "vape pen"
+  score_threshold: 0.35
+  max_detections_per_image: 10
+  proposal_output_dir: "data/annotations/sam3_proposals"
+

@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and external model envs
+.venv/
+venv/
+env/
+../external/
+external/
+sam2_venv/
+sam3_venv/
+
+# Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Secrets / tokens
+.env
+.env.*
+*.token
+*token*
+*secret*
+huggingface/
+.huggingface/
+
+# Model/checkpoint artifacts
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+checkpoints/
+models/
+
+# Large image and label artifacts
+data/images/
+data/videos/
+data/labels/
+data/annotations/export/
+data/annotations/sam_assist_proposals/
+data/annotations/sam3_proposals/
+data/annotations/*.backup_*
+data/annotations/*backup*
+
+# Generated reports/exports that can be recreated
+dataset.yaml
+data/metadata/annotation_audit.json
+data/metadata/manifest.csv
+data/metadata/dataset_report*
+data/metadata/duplicate_report.csv
+data/metadata/reconciliation_report.json
+
+# Keep essential metadata/annotation state versionable
+!data/
+!data/metadata/
+!data/metadata/.gitkeep
+!data/metadata/*.jsonl
+!data/annotations/
+!data/annotations/.gitkeep
+!data/annotations/coco_master.json
+
+# Do not version metadata backups even when they are JSONL.
+data/metadata/*backup*
