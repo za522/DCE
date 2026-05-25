@@ -818,3 +818,34 @@
 {"filename": "broken_disposable_vape_on_the_sidewalk_0002.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T19:31:03.861052+00:00", "image_category": "positive", "destination": "curated"}
 {"filename": "manual_dummy_ingest_0003.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T19:31:07.101553+00:00", "image_category": "positive", "destination": "curated"}
 {"filename": "broken_disposable_vape_on_the_sidewalk_0000.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T19:31:28.464414+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "force_positive_20260525_201859_discarded_vape_on_pavement_0000.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:41:36.745750+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "force_positive_20260525_202239_litter_vape_pen_0019.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:41:42.060444+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "force_positive_20260525_202239_vape_litter_0017.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:41:43.555955+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_hard_negative_20260525_200709_0000.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:42:58.995868+00:00", "image_category": "negative", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0001.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:03.998164+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0004.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:05.502098+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0005.png", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:07.769776+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0007.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:11.444123+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0008.png", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:12.711347+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0009.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:14.274471+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0010.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:15.783623+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0011.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:27.129472+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0012.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:30.328685+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0013.png", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:31.642479+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0015.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:33.467344+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0016.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:37.618372+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0019.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:43:56.546362+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0020.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:00.961447+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0021.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:03.148074+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0022.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:10.087306+00:00", "image_category": "negative", "destination": "curated"}
+{"filename": "web_positive_20260525_202239_0023.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:17.258378+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0024.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:19.057528+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0025.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:20.145595+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0027.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:21.226370+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0028.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:22.320841+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0029.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:23.128442+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0030.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:24.168241+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0032.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:24.782640+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0033.png", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:31.306281+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0034.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:32.417895+00:00", "destination": "rejected"}
+{"filename": "web_positive_20260525_202239_0038.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T20:44:34.282523+00:00", "image_category": "positive", "destination": "curated"}

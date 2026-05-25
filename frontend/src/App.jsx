@@ -12,6 +12,7 @@ import BatchWorkspace from './components/BatchWorkspace.jsx';
 import EmptyWorkspace from './components/EmptyWorkspace.jsx';
 import CurationPanel from './components/CurationPanel.jsx';
 import AuditExportPanel from './components/AuditExportPanel.jsx';
+import ImageCollectionPanel from './components/ImageCollectionPanel.jsx';
 
 const EMPTY_IMAGES = { all: [], annotated: [], unannotated: [], counts: {} };
 
@@ -29,6 +30,9 @@ export default function App() {
   const [exportAvailability, setExportAvailability] = useState(null);
   const [scriptResults, setScriptResults] = useState({});
   const [runningScript, setRunningScript] = useState(null);
+  const [collectionConfig, setCollectionConfig] = useState(null);
+  const [collectionLastRun, setCollectionLastRun] = useState(null);
+  const [querySuggestions, setQuerySuggestions] = useState(null);
   const [point, setPoint] = useState(null);
   const [proposal, setProposal] = useState(null);
   const [proposalId, setProposalId] = useState(null);
@@ -91,6 +95,16 @@ export default function App() {
     return data;
   }
 
+  async function refreshCollectionStatus() {
+    const [configData, lastRunData] = await Promise.all([
+      api.collectionConfig(),
+      api.collectionLastRun(),
+    ]);
+    setCollectionConfig(configData);
+    setCollectionLastRun(lastRunData?.ok === false ? null : lastRunData);
+    return { configData, lastRunData };
+  }
+
   async function loadSelected(filename) {
     if (!filename) return;
     const [annData, metaData] = await Promise.all([
@@ -103,7 +117,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    Promise.all([refreshPools(false), refreshReviewImages(false), refreshExportStatus()]).catch((err) => setError(err.message));
+    Promise.all([refreshPools(false), refreshReviewImages(false), refreshExportStatus(), refreshCollectionStatus()]).catch((err) => setError(err.message));
   }, []);
 
   useEffect(() => {
@@ -318,6 +332,57 @@ export default function App() {
     }
   }
 
+  async function getQuerySuggestions(payload) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.querySuggestions(payload);
+      setQuerySuggestions(result);
+      setNotice(`Generated query suggestions using ${result.mode}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runCollection(payload) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.scrapeAndIngest(payload);
+      setCollectionLastRun(result);
+      await Promise.all([refreshReviewImages(true), refreshPools(true), refreshCollectionStatus()]);
+      setNotice(`Collection run accepted ${result.summary?.accepted_into_review || 0} image(s) into Review.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function forceIngestDuplicate(detail) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.forceIngestDuplicate({
+        candidate_path: detail.candidate_path,
+        matched: detail,
+        category: detail.category || collectionLastRun?.category || 'positive',
+      });
+      setCollectionLastRun(result.last_run || collectionLastRun);
+      await Promise.all([refreshReviewImages(true), refreshPools(true), refreshCollectionStatus()]);
+      setNotice(`Force ingested ${result.review_filename} into Review.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function toggleBatch(filename) {
     setSelectedBatch((current) => {
       const next = new Set(current);
@@ -360,6 +425,7 @@ export default function App() {
         <nav className="view-tabs" aria-label="Workspace">
           <button className={view === 'annotation' ? 'selected' : ''} onClick={() => setView('annotation')}>Annotation</button>
           <button className={view === 'review' ? 'selected' : ''} onClick={() => setView('review')}>Review</button>
+          <button className={view === 'collection' ? 'selected' : ''} onClick={() => setView('collection')}>Collect</button>
           <button className={view === 'audit' ? 'selected' : ''} onClick={() => setView('audit')}>Audit / Export</button>
         </nav>
         <div className="status-strip">
@@ -490,6 +556,22 @@ export default function App() {
               results={scriptResults}
               runningKey={runningScript}
               onRun={runExportTask}
+            />
+          </section>
+        </main>
+      ) : null}
+
+      {view === 'collection' ? (
+        <main className="review-main">
+          <section className="workspace">
+            <ImageCollectionPanel
+              config={collectionConfig}
+              lastRun={collectionLastRun}
+              busy={busy}
+              suggestions={querySuggestions}
+              onSuggest={getQuerySuggestions}
+              onRun={runCollection}
+              onForceIngest={forceIngestDuplicate}
             />
           </section>
         </main>

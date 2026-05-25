@@ -50,6 +50,20 @@ export const api = {
   runYoloExport: () => request('/api/export/yolo', { method: 'POST' }),
   runManifestExport: () => request('/api/export/manifest', { method: 'POST' }),
   runDatasetReport: () => request('/api/report/dataset', { method: 'POST' }),
+  collectionConfig: () => request('/api/collection/config'),
+  querySuggestions: ({ category, prompt, provider }) => request('/api/collection/query-suggestions', {
+    method: 'POST',
+    body: JSON.stringify({ category, prompt, provider }),
+  }),
+  scrapeAndIngest: (payload) => request('/api/collection/scrape-and-ingest', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  forceIngestDuplicate: (payload) => request('/api/collection/force-ingest', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  collectionLastRun: () => request('/api/collection/last-run'),
 };
 
 export function imageUrl(filename, stage = 'curated') {

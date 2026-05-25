@@ -97,6 +97,28 @@ Completed work:
 
 The panel intentionally wraps existing scripts rather than changing annotation, split, scraper, SAM, or training logic.
 
+## Stage 2F: Image Collection MVP
+
+Stage 2F brings the scraper/ingest loop into the React/FastAPI interface while preserving the existing Python data pipeline.
+
+Completed work:
+
+- Collect tab for small manual scrape runs
+- current Bing backend display
+- category selector for positive, negative, and hard negative images
+- run-only editable query list loaded from `config/queries.yaml`
+- query suggestions using the existing query assistant with rule-based fallback
+- scrape to timestamped staging folders without writing final metadata
+- ingest from staging through `ingest_images(..., return_details=True)`
+- accepted images enter the Review queue
+- summary counts for downloaded, failed, duplicates, corrupt/low-resolution, weak-signal warnings, and accepted images
+
+Deferred from this stage:
+
+- duplicate visual override and force-ingest review
+- background jobs or live progress streaming
+- saving query edits back to config
+
 ## SAM 3 Status
 
 SAM 3 integration is preserved for future text-prompt-assisted proposals. It is intended for prompts such as "vape" or "discarded vape" that may generate candidate masks automatically.

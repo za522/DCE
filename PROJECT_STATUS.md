@@ -58,7 +58,7 @@ Manual Stage 1 verification accepted:
 - Deleting one annotation leaves the other visible
 - Replacing an annotation keeps counts correct
 
-## Completed Stage 2A-2E: Metadata, Curation, And Audit/Export
+## Completed Stage 2A-2F: Dataset Management MVP
 
 Stage 2A and 2B added single-image failure-mode metadata editing and a dataset metadata coverage dashboard.
 
@@ -95,6 +95,19 @@ Stage 2E added an Audit / Export panel:
 - dataset report action shown as unavailable when `scripts/generate_dataset_report.py` is missing
 - command status, return code, stdout, stderr, duration, and timestamps in the React UI
 - persistent warning that YOLO export may produce `0` labels/boxes until split/export workflow is finalised
+
+Stage 2F added the image collection MVP:
+
+- Collect tab in the React/FastAPI app
+- query groups loaded from `config/queries.yaml`
+- run-only query editing without overwriting config
+- rule-based/LLM-backed query suggestions as optional suggestions only
+- synchronous small scrape runs using the existing Bing scraper
+- scraper writes candidates to timestamped staging folders and does not write final metadata
+- ingest uses the existing `ingest_images(..., return_details=True)` pipeline
+- accepted images enter `data/images/review/`
+- run summaries include downloaded, failed, duplicate, corrupt/low-resolution, weak-signal, and accepted-into-review counts
+- scrape run summaries are written to `data/metadata/scrape_runs.jsonl`
 
 ## Current Run Commands
 
@@ -172,7 +185,7 @@ Stage 2 should expand the React/FastAPI app while preserving the existing Python
 - 2C. Batch metadata editing
 - 2D. Review/curation workflow
 - 2E. Audit/export panel
-- 2F. Scraper/ingest panel later, only after metadata/curation/audit are stable
+- 2F. Scraper/ingest panel
 
 Important metadata fields for Stage 2:
 
@@ -203,7 +216,9 @@ Batch metadata editor should support:
 Deferred until later:
 
 - Warm SAM 2 worker/server
-- Full scraper UX
+- Duplicate visual override / force-ingest review for skipped candidates
+- Background scraper jobs/progress streaming
+- Saving edited query lists back to config
 - YOLO training/evaluation
 - Cloud deployment, user accounts, permissions, or general annotation SaaS features
 

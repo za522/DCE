@@ -15,6 +15,15 @@ from .services.coco_service import (
     replace_annotation,
     split_images_by_annotation,
 )
+from .services.collection_service import (
+    collection_config,
+    force_ingest_duplicate,
+    last_run,
+    query_suggestions,
+    resolve_staged_file,
+    resolve_staged_thumbnail,
+    scrape_and_ingest,
+)
 from .services.curation_service import approve_review_image, reject_review_image
 from .services.image_service import (
     get_stage_images,
@@ -79,6 +88,27 @@ class MetadataBatchPatch(BaseModel):
 
 class CurationApproveRequest(BaseModel):
     image_category: Literal["positive", "negative", "hard_negative"]
+
+
+class QuerySuggestionsRequest(BaseModel):
+    category: Literal["positive", "negative", "hard_negative"]
+    prompt: str = ""
+    provider: str = "None"
+
+
+class ScrapeAndIngestRequest(BaseModel):
+    category: Literal["positive", "negative", "hard_negative"]
+    queries: list[str]
+    max_images_per_query: int = 2
+    rate_limit_delay: float | None = None
+    slow_mode: bool = False
+    backend: str = "bing"
+
+
+class ForceIngestRequest(BaseModel):
+    candidate_path: str
+    matched: dict[str, Any]
+    category: Literal["positive", "negative", "hard_negative"]
 
 
 def _proposal_from_request(body: AcceptRequest | ReplaceRequest) -> dict[str, Any]:
@@ -193,6 +223,67 @@ def reject_image(filename: str) -> dict[str, Any]:
     except FileExistsError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     return {"ok": True, **result}
+
+
+@app.get("/api/collection/config")
+def get_collection_config() -> dict[str, Any]:
+    return collection_config()
+
+
+@app.post("/api/collection/query-suggestions")
+def get_query_suggestions(body: QuerySuggestionsRequest) -> dict[str, Any]:
+    try:
+        return query_suggestions(body.category, body.prompt, body.provider)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/collection/scrape-and-ingest")
+def run_scrape_and_ingest(body: ScrapeAndIngestRequest) -> dict[str, Any]:
+    try:
+        return scrape_and_ingest(
+            category=body.category,
+            queries=body.queries,
+            max_per_query=body.max_images_per_query,
+            rate_limit_delay=body.rate_limit_delay,
+            slow_mode=body.slow_mode,
+            backend=body.backend,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/collection/last-run")
+def get_collection_last_run() -> dict[str, Any]:
+    return last_run()
+
+
+@app.get("/api/collection/staged/{run_id}/{category}/{filename}/file")
+def staged_collection_file(run_id: str, category: Literal["positive", "negative", "hard_negative"], filename: str) -> FileResponse:
+    try:
+        path = resolve_staged_file(run_id, category, filename)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Staged image not found")
+    return FileResponse(path)
+
+
+@app.get("/api/collection/staged/{run_id}/{category}/{filename}/thumbnail")
+def staged_collection_thumbnail(run_id: str, category: Literal["positive", "negative", "hard_negative"], filename: str) -> FileResponse:
+    try:
+        path = resolve_staged_thumbnail(run_id, category, filename)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Staged image not found")
+    return FileResponse(path)
+
+
+@app.post("/api/collection/force-ingest")
+def force_ingest_collection_duplicate(body: ForceIngestRequest) -> dict[str, Any]:
+    try:
+        return force_ingest_duplicate(body.candidate_path, body.matched, body.category)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Candidate image not found")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/api/annotations/{filename}")
