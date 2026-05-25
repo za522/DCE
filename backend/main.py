@@ -18,7 +18,16 @@ from .services.coco_service import (
     replace_annotation,
     split_images_by_annotation,
 )
-from .services.image_service import list_image_files, rejected_dir, resolve_curated_image, resolve_thumbnail, review_dir
+from .services.curation_service import approve_review_image, reject_review_image
+from .services.image_service import (
+    get_stage_images,
+    list_image_files,
+    rejected_dir,
+    resolve_curated_image,
+    resolve_image,
+    resolve_thumbnail,
+    review_dir,
+)
 from .services.metadata_service import (
     batch_update_metadata,
     get_record_by_filename,
@@ -70,6 +79,10 @@ class MetadataBatchPatch(BaseModel):
     overwrite: bool = False
 
 
+class CurationApproveRequest(BaseModel):
+    image_category: Literal["positive", "negative", "hard_negative"]
+
+
 def _proposal_from_request(body: AcceptRequest | ReplaceRequest) -> dict[str, Any]:
     if body.proposal_id:
         proposal = get_proposal(body.proposal_id)
@@ -114,6 +127,16 @@ def curated_positive_images() -> dict[str, Any]:
     }
 
 
+@app.get("/api/images")
+def images_by_stage(stage: Literal["review", "curated", "rejected"]) -> dict[str, Any]:
+    items = get_stage_images(stage)
+    return {
+        "stage": stage,
+        "images": items,
+        "count": len(items),
+    }
+
+
 @app.get("/api/images/{filename}/file")
 def image_file(filename: str) -> FileResponse:
     try:
@@ -130,6 +153,48 @@ def image_thumbnail(filename: str) -> FileResponse:
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Image not found")
     return FileResponse(path)
+
+
+@app.get("/api/images/{stage}/{filename}/file")
+def staged_image_file(stage: Literal["review", "curated", "rejected"], filename: str) -> FileResponse:
+    try:
+        path = resolve_image(filename, stage)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(path)
+
+
+@app.get("/api/images/{stage}/{filename}/thumbnail")
+def staged_image_thumbnail(stage: Literal["review", "curated", "rejected"], filename: str) -> FileResponse:
+    try:
+        path = resolve_thumbnail(filename, stage=stage)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(path)
+
+
+@app.post("/api/curation/{filename}/approve")
+def approve_image(filename: str, body: CurationApproveRequest) -> dict[str, Any]:
+    try:
+        result = approve_review_image(filename, body.image_category)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Review image not found")
+    except FileExistsError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True, **result}
+
+
+@app.post("/api/curation/{filename}/reject")
+def reject_image(filename: str) -> dict[str, Any]:
+    try:
+        result = reject_review_image(filename)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Review image not found")
+    except FileExistsError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    return {"ok": True, **result}
 
 
 @app.get("/api/annotations/{filename}")

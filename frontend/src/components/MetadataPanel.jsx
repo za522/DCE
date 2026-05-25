@@ -1,5 +1,6 @@
 import { Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import SystemMetadataPanel from './SystemMetadataPanel.jsx';
 
 export const METADATA_FIELDS = [
   'surface',
@@ -27,38 +28,41 @@ export default function MetadataPanel({ metadata, options, busy, onSave }) {
   }
 
   return (
-    <section className="metadata-panel">
-      <h2>
-        Metadata
-        <button
-          className="compact-button"
-          disabled={!metadata || !dirty || busy}
-          onClick={() => onSave(METADATA_FIELDS.reduce((updates, field) => {
-            updates[field] = draft[field] ?? 'unknown';
-            return updates;
-          }, {}))}
-        >
-          <Save size={15} /> Save
-        </button>
-      </h2>
-      {!metadata ? <p className="muted">Select an image to view metadata.</p> : null}
-      {metadata ? (
-        <div className="metadata-grid">
-          {METADATA_FIELDS.map((field) => (
-            <div key={field}>
-              <label>{field}</label>
-              <select
-                value={draft[field] ?? 'unknown'}
-                onChange={(event) => updateField(field, event.target.value)}
-              >
-                {(options?.[field] || ['unknown']).map((value) => (
-                  <option key={value} value={value}>{value}</option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </section>
+    <>
+      <SystemMetadataPanel metadata={metadata} />
+      <section className="metadata-panel">
+        <h2>
+          Failure-Mode Metadata
+          <button
+            className="compact-button"
+            disabled={!metadata || !dirty || busy}
+            onClick={() => onSave(METADATA_FIELDS.reduce((updates, field) => {
+              updates[field] = draft[field] ?? 'unknown';
+              return updates;
+            }, {}))}
+          >
+            <Save size={15} /> Save
+          </button>
+        </h2>
+        {!metadata ? <p className="muted">Select an image to view metadata.</p> : null}
+        {metadata ? (
+          <div className="metadata-grid">
+            {METADATA_FIELDS.map((field) => (
+              <div key={field}>
+                <label>{field}</label>
+                <select
+                  value={draft[field] ?? 'unknown'}
+                  onChange={(event) => updateField(field, event.target.value)}
+                >
+                  {(options?.[field] || ['unknown']).map((value) => (
+                    <option key={value} value={value}>{value}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </section>
+    </>
   );
 }

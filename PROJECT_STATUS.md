@@ -58,7 +58,7 @@ Manual Stage 1 verification accepted:
 - Deleting one annotation leaves the other visible
 - Replacing an annotation keeps counts correct
 
-## Completed Stage 2A-2C: Metadata Editing
+## Completed Stage 2A-2D: Metadata Editing And Curation
 
 Stage 2A and 2B added single-image failure-mode metadata editing and a dataset metadata coverage dashboard.
 
@@ -75,6 +75,17 @@ Stage 2C added batch metadata editing:
 - default behavior skips existing non-unknown values
 - explicit overwrite toggle allows replacing existing non-unknown values
 - backend validates values against `config/settings.yaml` where available, with explicit app enums for `lighting`, `occlusion`, and `viewpoint`
+
+Stage 2D added React/FastAPI review curation:
+
+- Review tab listing images from `data/images/review/`
+- selected review image preview with thumbnails
+- approve as `positive`, `negative`, or `hard_negative`
+- reject image to `data/images/rejected/`
+- file movement through the existing review, curated, and rejected folder model
+- metadata updates for `curation_stage`, `image_category`, `object_class`, `has_vape`, `label_status`, `annotation_type`, `num_vapes`, and `local_path`
+- curation log entries in `data/metadata/curation_log.jsonl`
+- Streamlit remains available as fallback/reference
 
 ## Current Run Commands
 

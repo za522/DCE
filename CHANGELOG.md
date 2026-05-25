@@ -67,6 +67,21 @@ Completed work:
 
 This addresses the scale problem of tagging surface, lighting, occlusion, clutter, condition, viewpoint, and motion blur one image at a time.
 
+## Stage 2D: Review And Curation
+
+Stage 2D brings the existing review/curation workflow into the React/FastAPI app while preserving the Python pipeline and folder model.
+
+Completed work:
+
+- Review tab for images in `data/images/review/`
+- thumbnail grid and larger selected-image preview
+- approve as `positive`, `negative`, or `hard_negative`
+- reject to `data/images/rejected/`
+- metadata updates for curation stage, image category, object class, label status, vape flags, and local path
+- curation log entries matching the existing pipeline pattern
+
+This keeps image triage in the faster React interface without changing annotation storage or COCO behavior.
+
 ## SAM 3 Status
 
 SAM 3 integration is preserved for future text-prompt-assisted proposals. It is intended for prompts such as "vape" or "discarded vape" that may generate candidate masks automatically.
@@ -82,7 +97,6 @@ Current status:
 
 - Revisit YOLO export after annotation and dataset split workflow is finalised. `convert_coco_to_yolo.py` currently runs successfully but may export `0` labels/boxes when annotated images are not included in the active train/val/test split.
 - Validate and checkpoint Stage 2C batch metadata editing.
-- Stage 2D: implement review/curation workflow in React/FastAPI.
 - Stage 2E: add audit/export panel in React/FastAPI.
 - Stage 2F: add scraper/ingest panel after metadata, curation, and audit workflows are stable.
 - Later: YOLO training and evaluation.

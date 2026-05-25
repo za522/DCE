@@ -18,6 +18,7 @@ async function request(path, options = {}) {
 export const api = {
   status: () => request('/api/status'),
   curatedPositive: () => request('/api/images/curated-positive'),
+  imagesByStage: (stage) => request(`/api/images?stage=${encodeURIComponent(stage)}`),
   annotations: (filename) => request(`/api/annotations/${encodeURIComponent(filename)}`),
   metadata: (filename) => request(`/api/metadata/${encodeURIComponent(filename)}`),
   metadataCoverage: () => request('/api/metadata/coverage/summary'),
@@ -39,12 +40,23 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ filename, proposal_id: proposalId }),
   }),
+  approveReviewImage: (filename, imageCategory) => request(`/api/curation/${encodeURIComponent(filename)}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ image_category: imageCategory }),
+  }),
+  rejectReviewImage: (filename) => request(`/api/curation/${encodeURIComponent(filename)}/reject`, { method: 'POST' }),
 };
 
-export function imageUrl(filename) {
+export function imageUrl(filename, stage = 'curated') {
+  if (stage && stage !== 'curated') {
+    return `${API_BASE}/api/images/${encodeURIComponent(stage)}/${encodeURIComponent(filename)}/file`;
+  }
   return `${API_BASE}/api/images/${encodeURIComponent(filename)}/file`;
 }
 
-export function thumbnailUrl(filename) {
+export function thumbnailUrl(filename, stage = 'curated') {
+  if (stage && stage !== 'curated') {
+    return `${API_BASE}/api/images/${encodeURIComponent(stage)}/${encodeURIComponent(filename)}/thumbnail`;
+  }
   return `${API_BASE}/api/images/${encodeURIComponent(filename)}/thumbnail`;
 }
