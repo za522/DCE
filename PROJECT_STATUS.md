@@ -58,7 +58,7 @@ Manual Stage 1 verification accepted:
 - Deleting one annotation leaves the other visible
 - Replacing an annotation keeps counts correct
 
-## Completed Stage 2A-2D: Metadata Editing And Curation
+## Completed Stage 2A-2E: Metadata, Curation, And Audit/Export
 
 Stage 2A and 2B added single-image failure-mode metadata editing and a dataset metadata coverage dashboard.
 
@@ -86,6 +86,15 @@ Stage 2D added React/FastAPI review curation:
 - metadata updates for `curation_stage`, `image_category`, `object_class`, `has_vape`, `label_status`, `annotation_type`, `num_vapes`, and `local_path`
 - curation log entries in `data/metadata/curation_log.jsonl`
 - Streamlit remains available as fallback/reference
+
+Stage 2E added an Audit / Export panel:
+
+- annotation audit button wrapping `scripts/audit_annotations.py`
+- COCO to YOLO export button wrapping `scripts/convert_coco_to_yolo.py`
+- manifest generation button wrapping `scripts/generate_manifest.py`
+- dataset report action shown as unavailable when `scripts/generate_dataset_report.py` is missing
+- command status, return code, stdout, stderr, duration, and timestamps in the React UI
+- persistent warning that YOLO export may produce `0` labels/boxes until split/export workflow is finalised
 
 ## Current Run Commands
 

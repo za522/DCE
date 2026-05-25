@@ -82,6 +82,21 @@ Completed work:
 
 This keeps image triage in the faster React interface without changing annotation storage or COCO behavior.
 
+## Stage 2E: Audit And Export Panel
+
+Stage 2E adds a React/FastAPI panel for running existing dataset validation and export scripts.
+
+Completed work:
+
+- annotation audit action wrapping `scripts/audit_annotations.py`
+- COCO to YOLO export action wrapping `scripts/convert_coco_to_yolo.py`
+- manifest generation action wrapping `scripts/generate_manifest.py`
+- dataset report action shown as unavailable when the report script is missing
+- UI display for command status, return code, stdout, stderr, duration, and last-run timestamp
+- visible reminder that YOLO export may output `0` labels/boxes until the split/export workflow is finalised
+
+The panel intentionally wraps existing scripts rather than changing annotation, split, scraper, SAM, or training logic.
+
 ## SAM 3 Status
 
 SAM 3 integration is preserved for future text-prompt-assisted proposals. It is intended for prompts such as "vape" or "discarded vape" that may generate candidate masks automatically.
@@ -97,7 +112,6 @@ Current status:
 
 - Revisit YOLO export after annotation and dataset split workflow is finalised. `convert_coco_to_yolo.py` currently runs successfully but may export `0` labels/boxes when annotated images are not included in the active train/val/test split.
 - Validate and checkpoint Stage 2C batch metadata editing.
-- Stage 2E: add audit/export panel in React/FastAPI.
 - Stage 2F: add scraper/ingest panel after metadata, curation, and audit workflows are stable.
 - Later: YOLO training and evaluation.
 - Later: video/temporal consolidation for related frames or future drone/field footage.

@@ -11,6 +11,7 @@ import BatchConfirmPanel from './components/BatchConfirmPanel.jsx';
 import BatchWorkspace from './components/BatchWorkspace.jsx';
 import EmptyWorkspace from './components/EmptyWorkspace.jsx';
 import CurationPanel from './components/CurationPanel.jsx';
+import AuditExportPanel from './components/AuditExportPanel.jsx';
 
 const EMPTY_IMAGES = { all: [], annotated: [], unannotated: [], counts: {} };
 
@@ -25,6 +26,9 @@ export default function App() {
   const [metadata, setMetadata] = useState(null);
   const [metadataOptions, setMetadataOptions] = useState({});
   const [coverage, setCoverage] = useState(null);
+  const [exportAvailability, setExportAvailability] = useState(null);
+  const [scriptResults, setScriptResults] = useState({});
+  const [runningScript, setRunningScript] = useState(null);
   const [point, setPoint] = useState(null);
   const [proposal, setProposal] = useState(null);
   const [proposalId, setProposalId] = useState(null);
@@ -81,6 +85,12 @@ export default function App() {
     return nextImages;
   }
 
+  async function refreshExportStatus() {
+    const data = await api.exportStatus();
+    setExportAvailability(data);
+    return data;
+  }
+
   async function loadSelected(filename) {
     if (!filename) return;
     const [annData, metaData] = await Promise.all([
@@ -93,7 +103,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    Promise.all([refreshPools(false), refreshReviewImages(false)]).catch((err) => setError(err.message));
+    Promise.all([refreshPools(false), refreshReviewImages(false), refreshExportStatus()]).catch((err) => setError(err.message));
   }, []);
 
   useEffect(() => {
@@ -285,6 +295,29 @@ export default function App() {
     }
   }
 
+  async function runExportTask(taskKey) {
+    const runners = {
+      annotation_audit: api.runAnnotationAudit,
+      yolo_export: api.runYoloExport,
+      manifest: api.runManifestExport,
+      dataset_report: api.runDatasetReport,
+    };
+    if (!runners[taskKey]) return;
+    setRunningScript(taskKey);
+    setError('');
+    setNotice('');
+    try {
+      const result = await runners[taskKey]();
+      setScriptResults((current) => ({ ...current, [taskKey]: result }));
+      setNotice(`${result.label || taskKey} ${result.ok ? 'completed' : 'failed'} with return code ${result.returncode ?? 'n/a'}.`);
+      await refreshPools(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRunningScript(null);
+    }
+  }
+
   function toggleBatch(filename) {
     setSelectedBatch((current) => {
       const next = new Set(current);
@@ -327,6 +360,7 @@ export default function App() {
         <nav className="view-tabs" aria-label="Workspace">
           <button className={view === 'annotation' ? 'selected' : ''} onClick={() => setView('annotation')}>Annotation</button>
           <button className={view === 'review' ? 'selected' : ''} onClick={() => setView('review')}>Review</button>
+          <button className={view === 'audit' ? 'selected' : ''} onClick={() => setView('audit')}>Audit / Export</button>
         </nav>
         <div className="status-strip">
           <span>{status?.review_images ?? reviewImages.length} review</span>
@@ -444,6 +478,19 @@ export default function App() {
               onReject={(image) => curateReviewImage(image, 'reject')}
             />
             <CoverageDashboard coverage={coverage} />
+          </section>
+        </main>
+      ) : null}
+
+      {view === 'audit' ? (
+        <main className="review-main">
+          <section className="workspace">
+            <AuditExportPanel
+              availability={exportAvailability}
+              results={scriptResults}
+              runningKey={runningScript}
+              onRun={runExportTask}
+            />
           </section>
         </main>
       ) : null}

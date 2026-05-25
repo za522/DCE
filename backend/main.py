@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import subprocess
-import sys
-from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
@@ -38,6 +35,7 @@ from .services.metadata_service import (
 )
 from .services.project import PROJECT_ROOT
 from .services.sam_service import get_proposal, run_proposal, sam2_status
+from .services.script_service import run_script, script_availability
 
 
 app = FastAPI(title="UAVape Annotation API", version="0.1.0")
@@ -278,28 +276,26 @@ def patch_metadata_batch(body: MetadataBatchPatch) -> dict[str, Any]:
     return result
 
 
-def _run_script(script_name: str) -> dict[str, Any]:
-    script = PROJECT_ROOT / "scripts" / script_name
-    result = subprocess.run(
-        [sys.executable, str(script)],
-        cwd=PROJECT_ROOT,
-        capture_output=True,
-        text=True,
-        timeout=180,
-    )
-    return {
-        "ok": result.returncode == 0,
-        "returncode": result.returncode,
-        "stdout": result.stdout,
-        "stderr": result.stderr,
-    }
+@app.get("/api/export/status")
+def export_status() -> dict[str, Any]:
+    return script_availability()
 
 
 @app.post("/api/audit/annotations")
 def run_annotation_audit() -> dict[str, Any]:
-    return _run_script("audit_annotations.py")
+    return run_script("annotation_audit")
 
 
 @app.post("/api/export/yolo")
 def run_yolo_export() -> dict[str, Any]:
-    return _run_script("convert_coco_to_yolo.py")
+    return run_script("yolo_export")
+
+
+@app.post("/api/export/manifest")
+def run_manifest_export() -> dict[str, Any]:
+    return run_script("manifest")
+
+
+@app.post("/api/report/dataset")
+def run_dataset_report() -> dict[str, Any]:
+    return run_script("dataset_report")

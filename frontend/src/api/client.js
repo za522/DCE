@@ -45,6 +45,11 @@ export const api = {
     body: JSON.stringify({ image_category: imageCategory }),
   }),
   rejectReviewImage: (filename) => request(`/api/curation/${encodeURIComponent(filename)}/reject`, { method: 'POST' }),
+  exportStatus: () => request('/api/export/status'),
+  runAnnotationAudit: () => request('/api/audit/annotations', { method: 'POST' }),
+  runYoloExport: () => request('/api/export/yolo', { method: 'POST' }),
+  runManifestExport: () => request('/api/export/manifest', { method: 'POST' }),
+  runDatasetReport: () => request('/api/report/dataset', { method: 'POST' }),
 };
 
 export function imageUrl(filename, stage = 'curated') {

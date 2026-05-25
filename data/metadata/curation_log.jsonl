@@ -814,3 +814,7 @@
 {"filename": "broken_disposable_vape_on_the_sidewalk_0001.jpg", "action": "returned_to_review", "reviewer": "zainahmad", "timestamp": "2026-05-24T21:11:38.707595+00:00"}
 {"filename": "broken_disposable_vape_on_the_sidewalk_0002.jpg", "action": "returned_to_review", "reviewer": "zainahmad", "timestamp": "2026-05-24T21:11:42.775153+00:00"}
 {"filename": "manual_positive_0004.jpg", "action": "rejected", "reviewer": "zainahmad", "timestamp": "2026-05-24T21:12:09.447758+00:00"}
+{"filename": "broken_disposable_vape_on_the_sidewalk_0001.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T19:29:56.630814+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "broken_disposable_vape_on_the_sidewalk_0002.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T19:31:03.861052+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "manual_dummy_ingest_0003.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T19:31:07.101553+00:00", "image_category": "positive", "destination": "curated"}
+{"filename": "broken_disposable_vape_on_the_sidewalk_0000.jpg", "action": "approved", "reviewer": "zainahmad", "timestamp": "2026-05-25T19:31:28.464414+00:00", "image_category": "positive", "destination": "curated"}
