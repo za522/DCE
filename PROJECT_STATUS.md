@@ -1,6 +1,6 @@
 # UAVape Project Status
 
-This is the live tracking document for current implementation state, decisions, known issues, and next steps. Keep `README.md` stable and use this file for day-to-day project status. For the concise aggregate implementation record, see [CHANGELOG.md](CHANGELOG.md).
+This is the live tracking document for current implementation state, decisions, known issues, and next steps. Keep `README.md` stable and use this file for day-to-day project status. For the UI/product structure, see [docs/UI_PRODUCT_SPEC.md](docs/UI_PRODUCT_SPEC.md). For the concise aggregate implementation record, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Current Project State
 
@@ -109,6 +109,21 @@ Stage 2F added the image collection MVP:
 - run summaries include downloaded, failed, duplicate, corrupt/low-resolution, weak-signal, and accepted-into-review counts
 - scrape run summaries are written to `data/metadata/scrape_runs.jsonl`
 
+Stage 2F.1 added duplicate review and force-ingest override:
+
+- skipped duplicates are shown with candidate and matched thumbnails
+- duplicate details include matched stage, matched filename, duplicate rule, source URL, matched image ID, and pHash distance when available
+- source URL, MD5, pHash, and filename collision remain automatic duplicate-skip rules
+- weak-signal-only matches remain warning-only
+- force ingest bypasses duplicate rejection only, still validates the candidate, sends it to Review, and records duplicate override metadata
+
+UI/product polish added:
+
+- visible app name changed to `UAVape Dataset Engine`
+- top navigation follows pipeline order: Home / Pipeline, Collect, Review, Annotate, Audit / Export
+- Home / Pipeline overview explains the abstract and detailed dataset construction workflow
+- Audit / Export includes report-only duplicate image audit through `scripts/check_duplicates.py`
+
 ## Current Run Commands
 
 Python setup:
@@ -216,7 +231,6 @@ Batch metadata editor should support:
 Deferred until later:
 
 - Warm SAM 2 worker/server
-- Duplicate visual override / force-ingest review for skipped candidates
 - Background scraper jobs/progress streaming
 - Saving edited query lists back to config
 - YOLO training/evaluation

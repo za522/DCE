@@ -44,6 +44,7 @@ export default function MetadataPanel({ metadata, options, busy, onSave }) {
             <Save size={15} /> Save
           </button>
         </h2>
+        <p className="helper-note">Metadata is not required for YOLO training, but it enables failure-mode analysis for the dissertation.</p>
         {!metadata ? <p className="muted">Select an image to view metadata.</p> : null}
         {metadata ? (
           <div className="metadata-grid">

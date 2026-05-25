@@ -1,17 +1,27 @@
 import { AlertTriangle, CheckCircle2, Clock, FileText, Loader2, Play, XCircle } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { thumbnailUrl } from '../api/client.js';
 
 const TASKS = [
   {
     key: 'annotation_audit',
     title: 'Annotation Audit',
-    description: 'Validate COCO annotation structure and bounding boxes.',
+    description: 'Checks COCO annotation structure, category IDs, bbox bounds, and missing/invalid labels.',
     runLabel: 'Run annotation audit',
     statusKey: 'annotation_audit',
   },
   {
+    key: 'duplicate_audit',
+    title: 'Duplicate Audit',
+    description: 'Checks dataset-level duplicate and near-duplicate images across review/curated/rejected.',
+    runLabel: 'Run duplicate image audit',
+    statusKey: 'duplicate_audit',
+    warning: 'Duplicate audit is report-only. It does not delete or merge images.',
+  },
+  {
     key: 'yolo_export',
     title: 'COCO to YOLO Export',
-    description: 'Generate YOLO labels and dataset.yaml from the COCO master.',
+    description: 'Converts accepted COCO annotations into YOLO labels and dataset.yaml.',
     runLabel: 'Run YOLO export',
     statusKey: 'yolo_export',
     warning: 'YOLO export currently may produce 0 labels / 0 boxes until the split/export workflow is finalised.',
@@ -19,14 +29,14 @@ const TASKS = [
   {
     key: 'manifest',
     title: 'Manifest Generation',
-    description: 'Generate the dataset manifest CSV from metadata.',
+    description: 'Creates a CSV inventory of images, metadata, splits and label status. YOLO does not use this directly; it is for dataset tracking and reporting.',
     runLabel: 'Generate manifest',
     statusKey: 'manifest',
   },
   {
     key: 'dataset_report',
     title: 'Dataset Report',
-    description: 'Generate dataset report output if the script exists.',
+    description: 'Summarises dataset composition, metadata coverage, class balance and failure-mode distribution.',
     runLabel: 'Generate dataset report',
     statusKey: 'dataset_report',
   },
@@ -49,6 +59,18 @@ function ScriptResult({ result }) {
         <span>Finished: <strong>{result.finished_at || 'unknown'}</strong></span>
       </div>
       <div className="script-command">{result.command || result.script}</div>
+      {result.summary ? (
+        <div className="script-metrics">
+          {Object.entries(result.summary).map(([key, value]) => (
+            <div key={key}><span>{key.replaceAll('_', ' ')}</span><strong>{String(value)}</strong></div>
+          ))}
+        </div>
+      ) : null}
+      {result.artifacts?.length ? (
+        <div className="script-artifacts">
+          <strong>Generated report:</strong> {result.artifacts.join(', ')}
+        </div>
+      ) : null}
       <details open>
         <summary>stdout</summary>
         <pre>{result.stdout || '(empty)'}</pre>
@@ -61,8 +83,56 @@ function ScriptResult({ result }) {
   );
 }
 
-export default function AuditExportPanel({ availability, results, runningKey, onRun }) {
+function AnnotatedDatasetGrid({ images }) {
+  const [query, setQuery] = useState('');
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? images.filter((image) => image.filename.toLowerCase().includes(q)) : images;
+  }, [images, query]);
+
+  return (
+    <section className="annotated-dataset-panel">
+      <div className="selected-title">
+        <div>
+          <h2>Annotated Dataset</h2>
+          <p>Images with accepted COCO annotations that are ready for audit/export checks.</p>
+        </div>
+        <input
+          className="compact-search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search annotated images"
+        />
+      </div>
+      {filtered.length === 0 ? <p className="muted">No annotated images match this view.</p> : null}
+      <div className="annotated-grid">
+        {filtered.map((image) => {
+          const meta = image.metadata || {};
+          return (
+            <figure key={image.filename}>
+              <img src={thumbnailUrl(image.filename)} alt="" loading="lazy" />
+              <figcaption>
+                <strong>{image.filename}</strong>
+                <span>{image.annotation_count || 0} annotation(s)</span>
+                <div className="thumb-badges">
+                  <span>{meta.surface || 'surface unknown'}</span>
+                  <span>{meta.lighting || 'lighting unknown'}</span>
+                  <span>{meta.image_category || meta.category || 'category unknown'}</span>
+                </div>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export default function AuditExportPanel({ availability, results, runningKey, onRun, annotatedImages = [], state }) {
   const scripts = availability?.scripts || {};
+  const coco = state?.coco || {};
+  const annotation = state?.annotation || {};
+  const auditExport = state?.audit_export || {};
 
   return (
     <section className="audit-export-panel">
@@ -77,6 +147,16 @@ export default function AuditExportPanel({ availability, results, runningKey, on
         <AlertTriangle size={17} />
         <span>YOLO export currently may produce 0 labels / 0 boxes until the split/export workflow is finalised.</span>
       </div>
+
+      <div className="collection-metrics">
+        <div><span>COCO images</span><strong>{coco.coco_images || 0}</strong></div>
+        <div><span>COCO annotations</span><strong>{coco.coco_annotations || 0}</strong></div>
+        <div><span>Unannotated positives</span><strong>{annotation.unannotated_positive_images || 0}</strong></div>
+        <div><span>YOLO labels / boxes</span><strong>{auditExport.yolo_label_file_count || 0} / {auditExport.yolo_bbox_count || 0}</strong></div>
+      </div>
+      <p className="helper-note">COCO images are image records in coco_master.json. COCO annotations are accepted object annotations; COCO images can be lower than curated positives because images are registered once annotated.</p>
+
+      <AnnotatedDatasetGrid images={annotatedImages} />
 
       <div className="script-cards">
         {TASKS.map((task) => {

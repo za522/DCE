@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import csv
 import subprocess
 import sys
 import time
@@ -36,6 +37,13 @@ SCRIPT_COMMANDS: dict[str, dict[str, Any]] = {
         "timeout": 180,
         "warning": "YOLO export currently may produce 0 labels / 0 boxes until the split/export workflow is finalised.",
     },
+    "duplicate_audit": {
+        "label": "Duplicate image audit",
+        "script": "check_duplicates.py",
+        "command": lambda: [*_project_python_command(), "scripts/check_duplicates.py"],
+        "timeout": 240,
+        "warning": "Duplicate audit is report-only. It does not delete or merge images.",
+    },
     "manifest": {
         "label": "Manifest generation",
         "script": "generate_manifest.py",
@@ -49,6 +57,43 @@ SCRIPT_COMMANDS: dict[str, dict[str, Any]] = {
         "timeout": 180,
     },
 }
+
+
+def _duplicate_audit_summary() -> dict[str, Any]:
+    report_path = PROJECT_ROOT / "data" / "metadata" / "duplicate_report.csv"
+    summary = {
+        "report_path": str(report_path.relative_to(PROJECT_ROOT)),
+        "total_pairs": 0,
+        "source_url_duplicates": 0,
+        "md5_duplicates": 0,
+        "phash_near_duplicates": 0,
+        "filename_collisions": 0,
+        "weak_signal_warnings": 0,
+        "automatic_skip_matches": 0,
+        "warning_only_matches": 0,
+    }
+    if not report_path.exists():
+        return summary
+
+    with report_path.open("r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            reasons = set((row.get("duplicate_reasons") or "").split(","))
+            summary["total_pairs"] += 1
+            if "source_url" in reasons:
+                summary["source_url_duplicates"] += 1
+            if "md5" in reasons:
+                summary["md5_duplicates"] += 1
+            if "phash" in reasons:
+                summary["phash_near_duplicates"] += 1
+            if "filename_collision" in reasons:
+                summary["filename_collisions"] += 1
+            if "weak_signal" in reasons:
+                summary["weak_signal_warnings"] += 1
+            if row.get("is_automatic_skip") == "TRUE":
+                summary["automatic_skip_matches"] += 1
+            else:
+                summary["warning_only_matches"] += 1
+    return summary
 
 
 def script_availability() -> dict[str, Any]:
@@ -100,7 +145,7 @@ def run_script(key: str) -> dict[str, Any]:
     )
     duration = time.perf_counter() - start
     finished_at = datetime.now(timezone.utc).isoformat()
-    return {
+    response = {
         "ok": result.returncode == 0,
         "available": True,
         "key": key,
@@ -115,3 +160,7 @@ def run_script(key: str) -> dict[str, Any]:
         "duration_seconds": duration,
         "warning": config.get("warning"),
     }
+    if key == "duplicate_audit":
+        response["summary"] = _duplicate_audit_summary()
+        response["artifacts"] = [_duplicate_audit_summary()["report_path"]]
+    return response

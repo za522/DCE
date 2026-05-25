@@ -16,6 +16,12 @@ export default function AnnotationPanel({
   onDelete,
   onStartReplace,
   onConfirmReplace,
+  autoAdvance,
+  onToggleAutoAdvance,
+  showPostAcceptActions,
+  canGoNext,
+  onStayOnImage,
+  onNextUnannotated,
 }) {
   return (
     <section className="annotation-panel">
@@ -25,6 +31,10 @@ export default function AnnotationPanel({
         <div className="stat-line"><span>Accepted</span><strong>{annotations.length}</strong></div>
         <div className="stat-line"><span>Current point</span><strong>{point ? `${point.x}, ${point.y}` : 'None'}</strong></div>
         <div className="stat-line"><span>SAM 2</span><strong>{samAvailable ? 'Available' : 'Unavailable'}</strong></div>
+        <label className="inline-toggle">
+          <input type="checkbox" checked={autoAdvance} onChange={(event) => onToggleAutoAdvance(event.target.checked)} />
+          <span>Auto-advance to next unannotated image after Accept</span>
+        </label>
       </section>
 
       <section className="actions">
@@ -47,6 +57,17 @@ export default function AnnotationPanel({
           <h2>Current Proposal</h2>
           <div className="stat-line"><span>Score</span><strong>{Number(proposal.score || 0).toFixed(3)}</strong></div>
           <div className="bbox">{JSON.stringify(proposal.bbox)}</div>
+        </section>
+      ) : null}
+
+      {showPostAcceptActions ? (
+        <section className="next-actions">
+          <h2>Next Step</h2>
+          <p className="muted">Stay here if this image has another vape, or move to the next unannotated image.</p>
+          <div className="split-actions">
+            <button disabled={busy} onClick={onStayOnImage}>Annotate another vape</button>
+            <button className="primary" disabled={busy || !canGoNext} onClick={onNextUnannotated}>Next unannotated image</button>
+          </div>
         </section>
       ) : null}
 

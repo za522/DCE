@@ -117,8 +117,14 @@ def main():
             
             if reasons:
                 # Decide if this pair would be automatically skipped
-                # Automatics: source_url, md5, or phash <= threshold
-                auto_skip = "source_url" in reasons or "md5" in reasons or "phash" in reasons
+                # Automatics: source_url, md5, phash <= threshold, or filename collision.
+                # Weak-signal-only and borderline pHash matches remain report-only warnings.
+                auto_skip = (
+                    "source_url" in reasons
+                    or "md5" in reasons
+                    or "phash" in reasons
+                    or "filename_collision" in reasons
+                )
                 
                 duplicates.append({
                     "image_a_filename": filename_i,

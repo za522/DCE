@@ -113,6 +113,7 @@ function RunSummary({ result, busy, onForceIngest }) {
 export default function ImageCollectionPanel({
   config,
   lastRun,
+  state,
   busy,
   onSuggest,
   suggestions,
@@ -164,6 +165,39 @@ export default function ImageCollectionPanel({
         <AlertTriangle size={17} />
         <span>Use small runs first. Query edits here are run-only and do not overwrite config/queries.yaml.</span>
       </div>
+
+      <section className="collection-summary">
+        <h2>Collect to Review Continuity</h2>
+        <details>
+          <summary>Last scrape run stats</summary>
+          <div className="collection-metrics">
+            <SummaryMetric label="URLs found" value={state?.collect?.last_run_urls_found || 0} />
+            <SummaryMetric label="Downloaded" value={state?.collect?.last_run_downloaded || 0} />
+            <SummaryMetric label="Failed" value={state?.collect?.last_run_failed || 0} />
+            <SummaryMetric label="Accepted into Review" value={state?.collect?.last_run_accepted_into_review || 0} />
+            <SummaryMetric label="Duplicates skipped" value={state?.collect?.last_run_duplicates_skipped || 0} />
+            <SummaryMetric label="Weak warnings" value={state?.collect?.last_run_weak_warnings || 0} />
+          </div>
+        </details>
+        <details>
+          <summary>Total collection stats</summary>
+          <div className="collection-metrics">
+            <SummaryMetric label="Scrape runs" value={state?.collect?.total_scrape_runs || 0} />
+            <SummaryMetric label="URLs found" value={state?.collect?.total_urls_found_across_runs || 0} />
+            <SummaryMetric label="Downloaded" value={state?.collect?.total_downloaded_across_runs || 0} />
+            <SummaryMetric label="Accepted into Review" value={state?.collect?.total_accepted_into_review_across_runs || 0} />
+            <SummaryMetric label="Duplicates skipped" value={state?.collect?.total_duplicates_skipped_across_runs || 0} />
+          </div>
+        </details>
+        <div className="collection-metrics">
+          <SummaryMetric label="Current Review folder files" value={state?.review?.folder_counts?.review ?? 0} />
+          <SummaryMetric label="Metadata review records" value={state?.review?.metadata_stage_counts?.review ?? 0} />
+          <SummaryMetric label="Consistency" value={!state ? 'loading' : (state.review.folder_counts.review === state.review.metadata_stage_counts.review ? 'match' : 'mismatch')} />
+        </div>
+        <p className="muted">
+          If the last run accepted images but the current Review queue is lower, those images may already have been curated or rejected.
+        </p>
+      </section>
 
       <div className="collection-layout">
         <section className="collection-card">

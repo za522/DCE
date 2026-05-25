@@ -25,14 +25,12 @@ from .services.collection_service import (
     scrape_and_ingest,
 )
 from .services.curation_service import approve_review_image, reject_review_image
+from .services.dataset_state_service import dataset_state
 from .services.image_service import (
     get_stage_images,
-    list_image_files,
-    rejected_dir,
     resolve_curated_image,
     resolve_image,
     resolve_thumbnail,
-    review_dir,
 )
 from .services.metadata_service import (
     batch_update_metadata,
@@ -47,7 +45,7 @@ from .services.sam_service import get_proposal, run_proposal, sam2_status
 from .services.script_service import run_script, script_availability
 
 
-app = FastAPI(title="UAVape Annotation API", version="0.1.0")
+app = FastAPI(title="UAVape Dataset Engine API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -124,19 +122,37 @@ def _proposal_from_request(body: AcceptRequest | ReplaceRequest) -> dict[str, An
 
 @app.get("/api/status")
 def status() -> dict[str, Any]:
+    state = dataset_state()
     pools = split_images_by_annotation()
-    coco = load_coco_master()
     return {
         "project_root": str(PROJECT_ROOT),
-        "review_images": len(list_image_files(review_dir())),
-        "rejected_images": len(list_image_files(rejected_dir())),
+        "dataset_state": state,
+        "review_images": state["review"]["review_queue_count"],
+        "rejected_images": state["review"]["rejected_count"],
         "curated_positives": len(pools["all"]),
         "annotated_positives": len(pools["annotated"]),
         "unannotated_positives": len(pools["unannotated"]),
-        "coco_images": len(coco.get("images", [])),
-        "coco_annotations": len(coco.get("annotations", [])),
+        "coco_images": state["coco"]["coco_images"],
+        "coco_annotations": state["coco"]["coco_annotations"],
+        "images_with_annotations": state["coco"]["images_with_annotations"],
+        "images_needing_annotation": state["annotation"]["unannotated_positive_images"],
+        "dataset_composition": state["composition"],
+        "review_queue_consistency": {
+            "review_folder_files": state["review"]["folder_counts"]["review"],
+            "metadata_review_records": state["review"]["metadata_stage_counts"]["review"],
+            "matches": state["review"]["folder_counts"]["review"] == state["review"]["metadata_stage_counts"]["review"],
+        },
+        "yolo_labels": {
+            "label_files": state["audit_export"]["yolo_label_file_count"],
+            "boxes": state["audit_export"]["yolo_bbox_count"],
+        },
         "sam2": sam2_status(),
     }
+
+
+@app.get("/api/dataset/state")
+def get_dataset_state() -> dict[str, Any]:
+    return dataset_state()
 
 
 @app.get("/api/images/curated-positive")
@@ -375,6 +391,11 @@ def export_status() -> dict[str, Any]:
 @app.post("/api/audit/annotations")
 def run_annotation_audit() -> dict[str, Any]:
     return run_script("annotation_audit")
+
+
+@app.post("/api/audit/duplicates")
+def run_duplicate_audit() -> dict[str, Any]:
+    return run_script("duplicate_audit")
 
 
 @app.post("/api/export/yolo")

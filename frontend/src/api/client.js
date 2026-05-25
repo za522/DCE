@@ -17,6 +17,7 @@ async function request(path, options = {}) {
 
 export const api = {
   status: () => request('/api/status'),
+  datasetState: () => request('/api/dataset/state'),
   curatedPositive: () => request('/api/images/curated-positive'),
   imagesByStage: (stage) => request(`/api/images?stage=${encodeURIComponent(stage)}`),
   annotations: (filename) => request(`/api/annotations/${encodeURIComponent(filename)}`),
@@ -47,6 +48,7 @@ export const api = {
   rejectReviewImage: (filename) => request(`/api/curation/${encodeURIComponent(filename)}/reject`, { method: 'POST' }),
   exportStatus: () => request('/api/export/status'),
   runAnnotationAudit: () => request('/api/audit/annotations', { method: 'POST' }),
+  runDuplicateAudit: () => request('/api/audit/duplicates', { method: 'POST' }),
   runYoloExport: () => request('/api/export/yolo', { method: 'POST' }),
   runManifestExport: () => request('/api/export/manifest', { method: 'POST' }),
   runDatasetReport: () => request('/api/report/dataset', { method: 'POST' }),

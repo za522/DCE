@@ -2,7 +2,7 @@
 
 A research-grade, COCO-native Python pipeline for building an image dataset for outdoor disposable vape detection — designed for an MEng robotics perception project with a focus on **failure-mode analysis**.
 
-For current implementation status and roadmap, see [PROJECT_STATUS.md](PROJECT_STATUS.md). For a concise stage-level implementation record, see [CHANGELOG.md](CHANGELOG.md).
+For current implementation status and roadmap, see [PROJECT_STATUS.md](PROJECT_STATUS.md). For the UI/product direction, see [docs/UI_PRODUCT_SPEC.md](docs/UI_PRODUCT_SPEC.md). For a concise stage-level implementation record, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
