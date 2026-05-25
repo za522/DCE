@@ -5,6 +5,11 @@ import ImageList from './components/ImageList.jsx';
 import ImageCanvas from './components/ImageCanvas.jsx';
 import AnnotationPanel from './components/AnnotationPanel.jsx';
 import MetadataPanel from './components/MetadataPanel.jsx';
+import CoverageDashboard from './components/CoverageDashboard.jsx';
+import BatchMetadataPanel from './components/BatchMetadataPanel.jsx';
+import BatchConfirmPanel from './components/BatchConfirmPanel.jsx';
+import BatchWorkspace from './components/BatchWorkspace.jsx';
+import EmptyWorkspace from './components/EmptyWorkspace.jsx';
 
 const EMPTY_IMAGES = { all: [], annotated: [], unannotated: [], counts: {} };
 
@@ -14,6 +19,8 @@ export default function App() {
   const [selectedImage, setSelectedImage] = useState(null);
   const [annotations, setAnnotations] = useState([]);
   const [metadata, setMetadata] = useState(null);
+  const [metadataOptions, setMetadataOptions] = useState({});
+  const [coverage, setCoverage] = useState(null);
   const [point, setPoint] = useState(null);
   const [proposal, setProposal] = useState(null);
   const [proposalId, setProposalId] = useState(null);
@@ -22,17 +29,39 @@ export default function App() {
   const [imageSize, setImageSize] = useState({ naturalWidth: 0, naturalHeight: 0, displayWidth: 0, displayHeight: 0 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [filterText, setFilterText] = useState('');
+  const [selectedBatch, setSelectedBatch] = useState(new Set());
+  const [pendingBatch, setPendingBatch] = useState(null);
+
+  const filteredImages = useMemo(() => {
+    const query = filterText.trim().toLowerCase();
+    const filter = (items) => query
+      ? items.filter((image) => image.filename.toLowerCase().includes(query))
+      : items;
+    const unannotated = filter(images.unannotated || []);
+    const annotated = filter(images.annotated || []);
+    return {
+      ...images,
+      unannotated,
+      annotated,
+      all: [...unannotated, ...annotated],
+    };
+  }, [filterText, images]);
 
   async function refreshPools(keepSelection = true) {
-    const [statusData, imageData] = await Promise.all([api.status(), api.curatedPositive()]);
+    const [statusData, imageData, coverageData] = await Promise.all([
+      api.status(),
+      api.curatedPositive(),
+      api.metadataCoverage(),
+    ]);
     setStatus(statusData);
     setImages(imageData);
-    if (!selectedImage || !keepSelection) {
-      const first = imageData.unannotated[0] || imageData.annotated[0] || null;
-      setSelectedImage(first);
-    } else {
+    setCoverage(coverageData);
+    if (selectedImage && keepSelection) {
       const refreshed = imageData.all.find((item) => item.filename === selectedImage.filename);
       if (refreshed) setSelectedImage(refreshed);
+      else setSelectedImage(null);
     }
   }
 
@@ -44,6 +73,7 @@ export default function App() {
     ]);
     setAnnotations(annData.annotations || []);
     setMetadata(metaData.metadata);
+    setMetadataOptions(metaData.options || {});
   }
 
   useEffect(() => {
@@ -60,10 +90,41 @@ export default function App() {
     loadSelected(selectedImage.filename).catch((err) => setError(err.message));
   }, [selectedImage?.filename]);
 
+  useEffect(() => {
+    const selected = images.all.filter((image) => selectedBatch.has(image.filename));
+    if (selected.length === 0) {
+      setSelectedImage(null);
+      setAnnotations([]);
+      setMetadata(null);
+      clearPrompt();
+      setSelectedAnnotationId(null);
+      setReplaceMode(false);
+      return;
+    }
+    if (selected.length === 1) {
+      setSelectedImage(selected[0]);
+      return;
+    }
+    clearPrompt();
+    setSelectedAnnotationId(null);
+    setReplaceMode(false);
+  }, [images.all, selectedBatch]);
+
   const selectedAnnotation = useMemo(
     () => annotations.find((ann) => ann.id === selectedAnnotationId),
     [annotations, selectedAnnotationId],
   );
+
+  const selectedBatchImages = useMemo(
+    () => images.all.filter((image) => selectedBatch.has(image.filename)),
+    [images.all, selectedBatch],
+  );
+
+  const batchPreviewImages = useMemo(() => {
+    if (!pendingBatch) return [];
+    return pendingBatch.scope === 'filtered' ? filteredImages.all : selectedBatchImages;
+  }, [filteredImages.all, pendingBatch, selectedBatchImages]);
+  const mode = selectedBatch.size >= 2 ? 'batch' : (selectedBatch.size === 1 && selectedImage ? 'single' : 'empty');
 
   async function runSam() {
     if (!selectedImage || !point) return;
@@ -92,6 +153,7 @@ export default function App() {
       await api.accept(selectedImage.filename, proposalId);
       await Promise.all([loadSelected(selectedImage.filename), refreshPools(true)]);
       clearPrompt();
+      setNotice('Accepted annotation appended.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -108,6 +170,7 @@ export default function App() {
       await Promise.all([loadSelected(selectedImage.filename), refreshPools(true)]);
       setSelectedAnnotationId(null);
       setReplaceMode(false);
+      setNotice('Annotation deleted.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -125,6 +188,7 @@ export default function App() {
       clearPrompt();
       setSelectedAnnotationId(null);
       setReplaceMode(false);
+      setNotice('Annotation replaced.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -132,10 +196,80 @@ export default function App() {
     }
   }
 
+  async function saveMetadata(updates) {
+    if (!selectedImage) return;
+    setBusy(true);
+    setError('');
+    try {
+      const data = await api.updateMetadata(selectedImage.filename, updates);
+      setMetadata(data.metadata);
+      const coverageData = await api.metadataCoverage();
+      setCoverage(coverageData);
+      setNotice('Metadata saved.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function applyBatchMetadata() {
+    if (!pendingBatch) return;
+    const filenames = batchPreviewImages.map((image) => image.filename);
+    if (filenames.length === 0) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.updateMetadataBatch({
+        filenames,
+        updates: pendingBatch.updates,
+        overwrite: pendingBatch.overwrite,
+      });
+      if (selectedImage) {
+        await loadSelected(selectedImage.filename);
+      }
+      const coverageData = await api.metadataCoverage();
+      setCoverage(coverageData);
+      setNotice(`Batch metadata updated ${result.updated_count} image(s); skipped ${result.skipped_count}.`);
+      setPendingBatch(null);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function toggleBatch(filename) {
+    setSelectedBatch((current) => {
+      const next = new Set(current);
+      if (next.has(filename)) next.delete(filename);
+      else next.add(filename);
+      return next;
+    });
+  }
+
+  function selectSingleImage(image) {
+    setSelectedBatch(new Set([image.filename]));
+  }
+
+  function selectVisibleImages() {
+    setSelectedBatch((current) => {
+      const next = new Set(current);
+      filteredImages.all.forEach((image) => next.add(image.filename));
+      return next;
+    });
+  }
+
   function clearPrompt() {
     setPoint(null);
     setProposal(null);
     setProposalId(null);
+  }
+
+  function clearBatchSelection() {
+    setSelectedBatch(new Set());
+    setPendingBatch(null);
   }
 
   return (
@@ -155,57 +289,103 @@ export default function App() {
       </header>
 
       {error ? <div className="error"><AlertCircle size={18} /> {error}</div> : null}
+      {notice ? <div className="notice">{notice}</div> : null}
       {busy ? <div className="busy"><Loader2 size={18} className="spin" /> Working...</div> : null}
 
       <main>
-        <ImageList images={images} selectedFilename={selectedImage?.filename} onSelect={setSelectedImage} />
-        <section className="workspace">
-          <div className="selected-title">
-            <div>
-              <h2>{selectedImage?.filename || 'No image selected'}</h2>
-              <p>{annotations.length} accepted annotation(s){selectedAnnotation ? ` | selected #${selectedAnnotation.id}` : ''}</p>
-            </div>
-          </div>
-          <ImageCanvas
-            image={selectedImage}
-            imageSize={imageSize}
-            onImageSize={setImageSize}
-            annotations={annotations}
-            proposal={proposal}
-            point={point}
-            selectedAnnotationId={selectedAnnotationId}
-            onClickPoint={(nextPoint) => {
-              setPoint(nextPoint);
-              setProposal(null);
-              setProposalId(null);
-            }}
-          />
-          <MetadataPanel metadata={metadata} />
-        </section>
-        <AnnotationPanel
-          image={selectedImage}
-          annotations={annotations}
-          point={point}
-          proposal={proposal}
-          selectedAnnotationId={selectedAnnotationId}
-          replaceMode={replaceMode}
-          samAvailable={Boolean(status?.sam2?.available)}
-          busy={busy}
-          onRunSam={runSam}
-          onAccept={acceptProposal}
-          onClear={() => {
-            clearPrompt();
-            setReplaceMode(false);
-          }}
-          onSelectAnnotation={setSelectedAnnotationId}
-          onDelete={deleteSelected}
-          onStartReplace={() => {
-            setReplaceMode(true);
-            clearPrompt();
-          }}
-          onConfirmReplace={confirmReplace}
+        <ImageList
+          images={filteredImages}
+          selectedFilename={mode === 'single' ? selectedImage?.filename : null}
+          selectedBatch={selectedBatch}
+          filterText={filterText}
+          onFilter={setFilterText}
+          onSelect={selectSingleImage}
+          onToggleBatch={toggleBatch}
+          onSelectVisible={selectVisibleImages}
+          onClearBatch={clearBatchSelection}
         />
+        <section className="workspace">
+          {mode === 'empty' ? <EmptyWorkspace /> : null}
+          {mode === 'single' ? (
+            <>
+              <div className="selected-title">
+                <div>
+                  <h2>{selectedImage?.filename || 'No image selected'}</h2>
+                  <p>{annotations.length} accepted annotation(s){selectedAnnotation ? ` | selected #${selectedAnnotation.id}` : ''}</p>
+                </div>
+              </div>
+              <ImageCanvas
+                image={selectedImage}
+                imageSize={imageSize}
+                onImageSize={setImageSize}
+                annotations={annotations}
+                proposal={proposal}
+                point={point}
+                selectedAnnotationId={selectedAnnotationId}
+                onClickPoint={(nextPoint) => {
+                  setPoint(nextPoint);
+                  setProposal(null);
+                  setProposalId(null);
+                }}
+              />
+              <MetadataPanel metadata={metadata} options={metadataOptions} busy={busy} onSave={saveMetadata} />
+            </>
+          ) : null}
+          {mode === 'batch' ? <BatchWorkspace images={selectedBatchImages} /> : null}
+          <CoverageDashboard coverage={coverage} />
+        </section>
+        <aside className="panel">
+          {mode === 'empty' ? (
+            <section>
+              <h2>Controls</h2>
+              <p className="muted">Select one image for annotation, or select multiple checkboxes for batch metadata.</p>
+            </section>
+          ) : null}
+          {mode === 'single' ? (
+            <AnnotationPanel
+              image={selectedImage}
+              annotations={annotations}
+              point={point}
+              proposal={proposal}
+              selectedAnnotationId={selectedAnnotationId}
+              replaceMode={replaceMode}
+              samAvailable={Boolean(status?.sam2?.available)}
+              busy={busy}
+              onRunSam={runSam}
+              onAccept={acceptProposal}
+              onClear={() => {
+                clearPrompt();
+                setReplaceMode(false);
+              }}
+              onSelectAnnotation={setSelectedAnnotationId}
+              onDelete={deleteSelected}
+              onStartReplace={() => {
+                setReplaceMode(true);
+                clearPrompt();
+              }}
+              onConfirmReplace={confirmReplace}
+            />
+          ) : null}
+          {mode === 'batch' ? (
+            <BatchMetadataPanel
+              options={metadataOptions}
+              selectedCount={selectedBatch.size}
+              filteredCount={filteredImages.all.length}
+              selectedPreviewImages={selectedBatchImages}
+              filteredPreviewImages={filteredImages.all}
+              busy={busy}
+              onConfirm={setPendingBatch}
+            />
+          ) : null}
+        </aside>
       </main>
+      <BatchConfirmPanel
+        pending={pendingBatch}
+        images={batchPreviewImages}
+        busy={busy}
+        onCancel={() => setPendingBatch(null)}
+        onApply={applyBatchMetadata}
+      />
     </div>
   );
 }

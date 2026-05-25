@@ -20,6 +20,15 @@ export const api = {
   curatedPositive: () => request('/api/images/curated-positive'),
   annotations: (filename) => request(`/api/annotations/${encodeURIComponent(filename)}`),
   metadata: (filename) => request(`/api/metadata/${encodeURIComponent(filename)}`),
+  metadataCoverage: () => request('/api/metadata/coverage/summary'),
+  updateMetadata: (filename, updates) => request(`/api/metadata/${encodeURIComponent(filename)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ updates }),
+  }),
+  updateMetadataBatch: ({ filenames, updates, overwrite }) => request('/api/metadata/batch/apply', {
+    method: 'PATCH',
+    body: JSON.stringify({ filenames, updates, overwrite }),
+  }),
   propose: (payload) => request('/api/sam2/propose', { method: 'POST', body: JSON.stringify(payload) }),
   accept: (filename, proposalId) => request(`/api/annotations/${encodeURIComponent(filename)}/accept`, {
     method: 'POST',
@@ -34,4 +43,8 @@ export const api = {
 
 export function imageUrl(filename) {
   return `${API_BASE}/api/images/${encodeURIComponent(filename)}/file`;
+}
+
+export function thumbnailUrl(filename) {
+  return `${API_BASE}/api/images/${encodeURIComponent(filename)}/thumbnail`;
 }

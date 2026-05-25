@@ -1,0 +1,93 @@
+# UAVape Implementation Change Log
+
+This log summarises major implementation stages for coding handoff, dissertation project-management evidence, and reflection. It records design decisions and pivots rather than every small code edit.
+
+## Stage 0: Dataset Pipeline Foundations
+
+The first stage established the Python-first dataset construction pipeline:
+
+- scraping and ingest workflows for web and manually collected images
+- review, curated, and rejected image flow
+- deduplication using source URL, MD5, and perceptual hash checks
+- failure-mode metadata schema for image context and annotation state
+- COCO master annotation format in `data/annotations/coco_master.json`
+- YOLO export path from COCO, with COCO `category_id = 1` mapped later to YOLO `class_id = 0`
+- audit, manifest, dataset report, split, and conversion scripts
+
+This gave UAVape a reproducible data engine before the interactive tools were rebuilt.
+
+## Stage 1: React/FastAPI Annotation MVP
+
+The Streamlit annotation prototype proved the SAM-assisted workflow, but click interaction and canvas-style annotation were too slow and glitchy for practical use. Stage 1 replaced only the interactive SAM 2 annotation UI with a React/FastAPI app while preserving the existing Python pipeline.
+
+Completed work:
+
+- FastAPI backend wrapping existing image, COCO, metadata, and SAM 2 pipeline logic
+- React frontend with annotated and unannotated curated-positive image pools
+- fast canvas-based click marker for one-object-at-a-time SAM 2 prompting
+- SAM 2 proposal endpoint using the existing subprocess worker
+- persistent accepted annotation overlays plus a separate current proposal overlay
+- accept as new annotation, delete annotation, and explicit replace annotation flows
+- support for multiple accepted COCO annotations on the same image
+- timestamped COCO backups before annotation writes
+- audit and YOLO conversion commands verified to run after the MVP
+
+The key correction was separating temporary prompts/proposals from accepted COCO annotations. Accepted annotations now persist visually and structurally, while the current red point and SAM 2 proposal remain temporary until accepted.
+
+## Stage 2A/B: Metadata Editing And Coverage
+
+Stage 2A/B expanded the React/FastAPI app beyond annotation into failure-mode metadata management.
+
+Completed work:
+
+- selected-image metadata editor in the React app
+- backend metadata save endpoint using the existing metadata file as source of truth
+- enum validation using `config/settings.yaml` where available, with explicit app enums where needed
+- metadata coverage dashboard
+- per-field coverage percentages
+- unknown-value counts
+- value distributions
+- curated-positive coverage view to support annotation and dissertation analysis
+
+This makes failure-mode metadata visible as a managed dataset quality layer, not just passive JSONL state.
+
+## Stage 2C: Batch Metadata Editing
+
+Batch metadata editing has been added in the current working tree and should be validated before the next checkpoint.
+
+Completed work:
+
+- explicit selection modes: empty state, single-image annotation mode, and multi-image batch mode
+- thumbnail previews in the image list
+- larger batch preview grid for selected images
+- metadata badges on batch previews
+- apply metadata to selected images or the current filtered image set
+- confirmation step before applying changes
+- overwrite disabled by default
+
+This addresses the scale problem of tagging surface, lighting, occlusion, clutter, condition, viewpoint, and motion blur one image at a time.
+
+## SAM 3 Status
+
+SAM 3 integration is preserved for future text-prompt-assisted proposals. It is intended for prompts such as "vape" or "discarded vape" that may generate candidate masks automatically.
+
+Current status:
+
+- SAM 3 branch/integration work exists in the project history
+- code should be preserved, not removed
+- activation is blocked by Hugging Face/Meta gated model access
+- SAM 2 remains the current working annotation assistant
+
+## Current Known TODOs
+
+- Revisit YOLO export after annotation and dataset split workflow is finalised. `convert_coco_to_yolo.py` currently runs successfully but may export `0` labels/boxes when annotated images are not included in the active train/val/test split.
+- Validate and checkpoint Stage 2C batch metadata editing.
+- Stage 2D: implement review/curation workflow in React/FastAPI.
+- Stage 2E: add audit/export panel in React/FastAPI.
+- Stage 2F: add scraper/ingest panel after metadata, curation, and audit workflows are stable.
+- Later: YOLO training and evaluation.
+- Later: video/temporal consolidation for related frames or future drone/field footage.
+
+## Dissertation Relevance
+
+This change log supports project management and reflective dissertation evidence. It records the iterative pivot from a Streamlit proof of concept to a React/FastAPI annotation tool, while keeping the Python data pipeline stable. That pivot is part of the design-engineering contribution: UAVape is not only a dataset, but an annotation and dataset-construction infrastructure for hazardous vape micro-litter detection.

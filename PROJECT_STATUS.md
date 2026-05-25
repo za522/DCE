@@ -1,6 +1,6 @@
 # UAVape Project Status
 
-This is the live tracking document for current implementation state, decisions, known issues, and next steps. Keep `README.md` stable and use this file for day-to-day project status.
+This is the live tracking document for current implementation state, decisions, known issues, and next steps. Keep `README.md` stable and use this file for day-to-day project status. For the concise aggregate implementation record, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Current Project State
 
@@ -57,6 +57,24 @@ Manual Stage 1 verification accepted:
 - Both accepted overlays remain visible
 - Deleting one annotation leaves the other visible
 - Replacing an annotation keeps counts correct
+
+## Completed Stage 2A-2C: Metadata Editing
+
+Stage 2A and 2B added single-image failure-mode metadata editing and a dataset metadata coverage dashboard.
+
+Stage 2C added batch metadata editing:
+
+- explicit selection modes: 0 selected = empty/help, 1 selected = single-image annotation, 2+ selected = batch preview/metadata mode
+- apply one failure-mode field/value to selected images
+- apply one failure-mode field/value to all currently filtered images
+- thumbnail previews in the image list
+- larger centre-panel batch preview grid with filenames and metadata badges
+- selected/filtered thumbnail preview before applying
+- confirmation modal before any batch metadata write
+- preview affected image count before applying
+- default behavior skips existing non-unknown values
+- explicit overwrite toggle allows replacing existing non-unknown values
+- backend validates values against `config/settings.yaml` where available, with explicit app enums for `lighting`, `occlusion`, and `viewpoint`
 
 ## Current Run Commands
 
@@ -129,19 +147,43 @@ SAM 2 currently runs through `scripts/_sam2_worker.py` in the isolated `../exter
 
 Stage 2 should expand the React/FastAPI app while preserving the existing Python pipeline:
 
-- Review/curation panel for review images
-- Approve as positive / negative / hard_negative
-- Reject image flow
-- Basic metadata editing for failure-mode fields
-- Better dataset status/dashboard counts
-- Export/audit panel for running existing scripts and viewing outputs
-- Optional scraper/ingest panel only after annotation + curation are stable
+- 2A. Single-image failure-mode metadata editing
+- 2B. Metadata coverage dashboard
+- 2C. Batch metadata editing
+- 2D. Review/curation workflow
+- 2E. Audit/export panel
+- 2F. Scraper/ingest panel later, only after metadata/curation/audit are stable
+
+Important metadata fields for Stage 2:
+
+- `surface`
+- `lighting`
+- `occlusion`
+- `background_clutter`
+- `condition`
+- `scale_band`
+- `viewpoint`
+- `motion_blur`
+
+Metadata dashboard should show:
+
+- coverage percentage for each field
+- count of `unknown` values
+- distribution of each field
+- coverage by `image_category` if easy
+- coverage by curated positives if easy
+
+Batch metadata editor should support:
+
+- apply to selected images
+- apply to all currently filtered images
+- default: do not overwrite existing non-unknown values unless user explicitly ticks overwrite
+- show preview count before applying
 
 Deferred until later:
 
 - Warm SAM 2 worker/server
 - Full scraper UX
-- Batch metadata editing
 - YOLO training/evaluation
 - Cloud deployment, user accounts, permissions, or general annotation SaaS features
 

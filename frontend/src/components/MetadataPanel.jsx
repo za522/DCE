@@ -1,4 +1,7 @@
-const FIELDS = [
+import { Save } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+export const METADATA_FIELDS = [
   'surface',
   'lighting',
   'occlusion',
@@ -9,17 +12,49 @@ const FIELDS = [
   'motion_blur',
 ];
 
-export default function MetadataPanel({ metadata }) {
+export default function MetadataPanel({ metadata, options, busy, onSave }) {
+  const [draft, setDraft] = useState({});
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    setDraft(metadata || {});
+    setDirty(false);
+  }, [metadata]);
+
+  function updateField(field, value) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setDirty(true);
+  }
+
   return (
     <section className="metadata-panel">
-      <h2>Metadata</h2>
+      <h2>
+        Metadata
+        <button
+          className="compact-button"
+          disabled={!metadata || !dirty || busy}
+          onClick={() => onSave(METADATA_FIELDS.reduce((updates, field) => {
+            updates[field] = draft[field] ?? 'unknown';
+            return updates;
+          }, {}))}
+        >
+          <Save size={15} /> Save
+        </button>
+      </h2>
       {!metadata ? <p className="muted">Select an image to view metadata.</p> : null}
       {metadata ? (
         <div className="metadata-grid">
-          {FIELDS.map((field) => (
+          {METADATA_FIELDS.map((field) => (
             <div key={field}>
-              <span>{field}</span>
-              <strong>{metadata[field] ?? 'unknown'}</strong>
+              <label>{field}</label>
+              <select
+                value={draft[field] ?? 'unknown'}
+                onChange={(event) => updateField(field, event.target.value)}
+              >
+                {(options?.[field] || ['unknown']).map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
+              </select>
             </div>
           ))}
         </div>

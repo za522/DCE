@@ -18,8 +18,15 @@ from .services.coco_service import (
     replace_annotation,
     split_images_by_annotation,
 )
-from .services.image_service import list_image_files, rejected_dir, resolve_curated_image, review_dir
-from .services.metadata_service import FAILURE_MODE_FIELDS, get_record_by_filename, update_metadata_for_filename
+from .services.image_service import list_image_files, rejected_dir, resolve_curated_image, resolve_thumbnail, review_dir
+from .services.metadata_service import (
+    batch_update_metadata,
+    get_record_by_filename,
+    metadata_coverage,
+    metadata_field_options,
+    update_metadata_for_filename,
+    validate_metadata_updates,
+)
 from .services.project import PROJECT_ROOT
 from .services.sam_service import get_proposal, run_proposal, sam2_status
 
@@ -55,6 +62,12 @@ class ReplaceRequest(BaseModel):
 
 class MetadataPatch(BaseModel):
     updates: dict[str, Any]
+
+
+class MetadataBatchPatch(BaseModel):
+    filenames: list[str]
+    updates: dict[str, Any]
+    overwrite: bool = False
 
 
 def _proposal_from_request(body: AcceptRequest | ReplaceRequest) -> dict[str, Any]:
@@ -112,7 +125,11 @@ def image_file(filename: str) -> FileResponse:
 
 @app.get("/api/images/{filename}/thumbnail")
 def image_thumbnail(filename: str) -> FileResponse:
-    return image_file(filename)
+    try:
+        path = resolve_thumbnail(filename)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(path)
 
 
 @app.get("/api/annotations/{filename}")
@@ -163,18 +180,37 @@ def get_metadata(filename: str) -> dict[str, Any]:
     record = get_record_by_filename(filename)
     if not record:
         raise HTTPException(status_code=404, detail="Metadata not found")
-    return {"filename": filename, "metadata": record}
+    return {"filename": filename, "metadata": record, "options": metadata_field_options()}
 
 
 @app.patch("/api/metadata/{filename}")
 def patch_metadata(filename: str, body: MetadataPatch) -> dict[str, Any]:
-    allowed = {k: v for k, v in body.updates.items() if k in FAILURE_MODE_FIELDS}
+    allowed, errors = validate_metadata_updates(body.updates)
+    if errors:
+        raise HTTPException(status_code=400, detail=errors)
     if not allowed:
-        raise HTTPException(status_code=400, detail="No allowed metadata fields supplied")
+        raise HTTPException(status_code=400, detail="No valid metadata fields supplied")
     updated = update_metadata_for_filename(filename, allowed)
     if not updated:
         raise HTTPException(status_code=404, detail="Metadata not found")
-    return {"ok": True, "filename": filename, "updates": allowed}
+    record = get_record_by_filename(filename)
+    return {"ok": True, "filename": filename, "updates": allowed, "metadata": record}
+
+
+@app.get("/api/metadata/coverage/summary")
+def get_metadata_coverage() -> dict[str, Any]:
+    return metadata_coverage()
+
+
+@app.patch("/api/metadata/batch/apply")
+def patch_metadata_batch(body: MetadataBatchPatch) -> dict[str, Any]:
+    unique_filenames = list(dict.fromkeys(body.filenames))
+    if not unique_filenames:
+        raise HTTPException(status_code=400, detail="At least one filename is required")
+    result = batch_update_metadata(unique_filenames, body.updates, body.overwrite)
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("errors", ["Batch metadata update failed"]))
+    return result
 
 
 def _run_script(script_name: str) -> dict[str, Any]:

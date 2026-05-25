@@ -18,7 +18,7 @@ export default function AnnotationPanel({
   onConfirmReplace,
 }) {
   return (
-    <aside className="panel">
+    <section className="annotation-panel">
       <section>
         <h2>Annotation</h2>
         <div className="stat-line"><span>Status</span><strong>{annotations.length > 0 ? 'Annotated' : 'Unannotated'}</strong></div>
@@ -75,6 +75,6 @@ export default function AnnotationPanel({
         </div>
         {replaceMode ? <p className="replace-note">Replace mode is active. Click a new point, run SAM 2, then confirm replace.</p> : null}
       </section>
-    </aside>
+    </section>
   );
 }

@@ -24,6 +24,10 @@ def rejected_dir() -> Path:
     return configured_path("rejected_dir", "data/images/rejected")
 
 
+def thumbnail_dir() -> Path:
+    return configured_path("thumbnail_dir", "data/images/thumbnails")
+
+
 def list_image_files(directory: Path) -> list[Path]:
     if not directory.exists():
         return []
@@ -67,3 +71,17 @@ def resolve_curated_image(filename: str) -> Path:
     if not path.exists() or not path.is_file():
         raise FileNotFoundError(filename)
     return path
+
+
+def resolve_thumbnail(filename: str, size: int = 160) -> Path:
+    source = resolve_curated_image(filename)
+    thumbs = thumbnail_dir() / f"{size}"
+    thumbs.mkdir(parents=True, exist_ok=True)
+    thumb_path = thumbs / f"{source.stem}.jpg"
+    if thumb_path.exists() and thumb_path.stat().st_mtime >= source.stat().st_mtime:
+        return thumb_path
+    with Image.open(source) as img:
+        img = img.convert("RGB")
+        img.thumbnail((size, size))
+        img.save(thumb_path, "JPEG", quality=82, optimize=True)
+    return thumb_path
