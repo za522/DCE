@@ -168,7 +168,7 @@ export default function ImageCollectionPanel({
 
       <section className="collection-summary">
         <h2>Collect to Review Continuity</h2>
-        <details>
+        <details className="stat-collapse">
           <summary>Last scrape run stats</summary>
           <div className="collection-metrics">
             <SummaryMetric label="URLs found" value={state?.collect?.last_run_urls_found || 0} />
@@ -179,7 +179,7 @@ export default function ImageCollectionPanel({
             <SummaryMetric label="Weak warnings" value={state?.collect?.last_run_weak_warnings || 0} />
           </div>
         </details>
-        <details>
+        <details className="stat-collapse">
           <summary>Total collection stats</summary>
           <div className="collection-metrics">
             <SummaryMetric label="Scrape runs" value={state?.collect?.total_scrape_runs || 0} />

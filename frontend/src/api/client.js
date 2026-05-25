@@ -18,6 +18,7 @@ async function request(path, options = {}) {
 export const api = {
   status: () => request('/api/status'),
   datasetState: () => request('/api/dataset/state'),
+  metadataFileDiagnostics: () => request('/api/dataset/diagnostics/metadata-files'),
   curatedPositive: () => request('/api/images/curated-positive'),
   imagesByStage: (stage) => request(`/api/images?stage=${encodeURIComponent(stage)}`),
   annotations: (filename) => request(`/api/annotations/${encodeURIComponent(filename)}`),

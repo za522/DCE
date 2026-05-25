@@ -33,6 +33,12 @@ const STAGES = [
   },
 ];
 
+const COMPOSITION_LABELS = [
+  ['positive', 'Positive'],
+  ['hard_negative', 'Hard negative'],
+  ['negative', 'Clean negative'],
+];
+
 function Metric({ label, value }) {
   return (
     <div>
@@ -60,6 +66,34 @@ function StageCounts({ title, children }) {
   );
 }
 
+function StackedRatioBar({ title, values }) {
+  return (
+    <div className="stacked-ratio">
+      <h3>{title}</h3>
+      <div className="stacked-ratio-track">
+        {COMPOSITION_LABELS.map(([key, label]) => {
+          const value = pct(values[key]);
+          return (
+            <span
+              key={key}
+              className={`ratio-${key}`}
+              style={{ width: value }}
+              title={`${label}: ${value}`}
+            >
+              {label} {value}
+            </span>
+          );
+        })}
+      </div>
+      <div className="ratio-legend">
+        {COMPOSITION_LABELS.map(([key, label]) => (
+          <span key={key}><i className={`ratio-${key}`} /> {label}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function DatasetComposition({ composition }) {
   const counts = {
     positive: composition?.positive_count || 0,
@@ -72,41 +106,20 @@ function DatasetComposition({ composition }) {
     negative: composition?.negative_ratio || 0,
   };
   const recommended = composition?.recommended_ratios || { positive: 0.65, hard_negative: 0.25, negative: 0.10 };
-  const rows = [
-    ['positive', 'Positive'],
-    ['hard_negative', 'Hard negative'],
-    ['negative', 'Clean negative'],
-  ];
-
   return (
     <section className="composition-panel">
       <div className="selected-title">
         <div>
           <h2>Dataset Composition</h2>
-          <p>Image-level balance. Object class remains vape-only for detection.</p>
+          <p>Curated positives + curated hard negatives + curated clean negatives. Review and rejected images are excluded.</p>
         </div>
       </div>
-      <div className="composition-rows">
-        {rows.map(([key, label]) => {
-          return (
-            <div className="composition-row" key={key}>
-              <div>
-                <strong>{label}</strong>
-                <span>{counts[key]} curated training-candidate image(s)</span>
-              </div>
-              <div className="ratio-track" aria-label={`${label} current ratio`}>
-                <span style={{ width: pct(ratios[key]) }} />
-              </div>
-              <div className="ratio-values">
-                <span>current {pct(ratios[key])}</span>
-                <span>target {pct(recommended[key])}</span>
-              </div>
-            </div>
-          );
-        })}
+      <div className="stacked-ratio-grid">
+        <StackedRatioBar title="Current dataset composition" values={ratios} />
+        <StackedRatioBar title="Recommended target" values={recommended} />
       </div>
       <div className="category-stats-grid">
-        {rows.map(([key, label]) => (
+        {COMPOSITION_LABELS.map(([key, label]) => (
           <div key={key}>
             <h2>{label}</h2>
             <Metric label="curated dataset count" value={counts[key]} />
@@ -120,7 +133,47 @@ function DatasetComposition({ composition }) {
   );
 }
 
-export default function PipelineOverview({ state, scriptResults }) {
+function DiagnosticsPanel({ diagnostics }) {
+  if (!diagnostics) return null;
+  const sections = [
+    ['missing_file_records', 'Metadata Records With Missing Files'],
+    ['orphan_files_without_metadata', 'Image Files Without Metadata'],
+    ['duplicate_metadata_records', 'Duplicate Metadata Records'],
+    ['stage_mismatches', 'Stage Mismatches'],
+  ];
+  return (
+    <section className="consistency-panel">
+      <div className="selected-title">
+        <div>
+          <h2>Metadata / Folder Diagnostics</h2>
+          <p>Diagnostics only: no files or metadata have been changed.</p>
+        </div>
+      </div>
+      <div className="diagnostic-explainer">
+        <p><strong>Orphan file</strong> = an image exists on disk but has no metadata record.</p>
+        <p><strong>Duplicate metadata filename</strong> = more than one metadata record references the same filename.</p>
+        <p><strong>Stage mismatch</strong> = metadata curation_stage disagrees with the folder location.</p>
+      </div>
+      <div className="pipeline-metrics">
+        {Object.entries(diagnostics.summary || {}).map(([key, value]) => (
+          <Metric key={key} label={key.replaceAll('_', ' ')} value={value} />
+        ))}
+      </div>
+      {sections.map(([key, title]) => {
+        const rows = diagnostics[key] || [];
+        return (
+          <details key={key}>
+            <summary>{title} ({rows.length}{diagnostics.truncated?.[key] ? '+' : ''})</summary>
+            {rows.length === 0 ? <p className="muted">None found.</p> : null}
+            {rows.length ? <pre>{JSON.stringify(rows.slice(0, 50), null, 2)}</pre> : null}
+          </details>
+        );
+      })}
+    </section>
+  );
+}
+
+export default function PipelineOverview({ state, scriptResults, diagnostics }) {
   const collect = state?.collect || {};
   const review = state?.review || {};
   const composition = state?.composition || {};
@@ -160,7 +213,7 @@ export default function PipelineOverview({ state, scriptResults }) {
 
       <div className="stage-counts-grid">
         <StageCounts title="Collect">
-          <details>
+          <details className="stat-collapse">
             <summary>Last scrape run stats</summary>
             <div className="pipeline-metrics nested-metrics">
               <Metric label="URLs found" value={collect.last_run_urls_found} />
@@ -171,7 +224,7 @@ export default function PipelineOverview({ state, scriptResults }) {
               <Metric label="Weak warnings" value={collect.last_run_weak_warnings} />
             </div>
           </details>
-          <details>
+          <details className="stat-collapse">
             <summary>Total collection stats</summary>
             <div className="pipeline-metrics nested-metrics">
               <Metric label="Scrape runs" value={collect.total_scrape_runs} />
@@ -222,6 +275,7 @@ export default function PipelineOverview({ state, scriptResults }) {
       ) : null}
 
       <DatasetComposition composition={composition} />
+      <DiagnosticsPanel diagnostics={diagnostics} />
     </section>
   );
 }

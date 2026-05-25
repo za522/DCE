@@ -95,7 +95,7 @@ function AnnotatedDatasetGrid({ images }) {
       <div className="selected-title">
         <div>
           <h2>Annotated Dataset</h2>
-          <p>Images with accepted COCO annotations that are ready for audit/export checks.</p>
+          <p>Images with accepted COCO annotations, ready for audit/export checks.</p>
         </div>
         <input
           className="compact-search"
@@ -151,10 +151,17 @@ export default function AuditExportPanel({ availability, results, runningKey, on
       <div className="collection-metrics">
         <div><span>COCO images</span><strong>{coco.coco_images || 0}</strong></div>
         <div><span>COCO annotations</span><strong>{coco.coco_annotations || 0}</strong></div>
-        <div><span>Unannotated positives</span><strong>{annotation.unannotated_positive_images || 0}</strong></div>
         <div><span>YOLO labels / boxes</span><strong>{auditExport.yolo_label_file_count || 0} / {auditExport.yolo_bbox_count || 0}</strong></div>
       </div>
-      <p className="helper-note">COCO images are image records in coco_master.json. COCO annotations are accepted object annotations; COCO images can be lower than curated positives because images are registered once annotated.</p>
+      <p className="helper-note">COCO images = image records registered in coco_master.json. COCO annotations = accepted vape object annotations; one image can have multiple annotations. YOLO labels / boxes = exported YOLO label files and bounding boxes for model training.</p>
+
+      <div className="not-ready-card">
+        <AlertTriangle size={17} />
+        <div>
+          <strong>{annotation.unannotated_positive_images || 0} curated positive image(s) are not ready yet.</strong>
+          <p>Unannotated positives are curated positive images that do not yet have accepted COCO annotations, so they are not ready for export checks.</p>
+        </div>
+      </div>
 
       <AnnotatedDatasetGrid images={annotatedImages} />
 

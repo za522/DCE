@@ -25,7 +25,7 @@ from .services.collection_service import (
     scrape_and_ingest,
 )
 from .services.curation_service import approve_review_image, reject_review_image
-from .services.dataset_state_service import dataset_state
+from .services.dataset_state_service import dataset_state, metadata_folder_diagnostics
 from .services.image_service import (
     get_stage_images,
     resolve_curated_image,
@@ -153,6 +153,11 @@ def status() -> dict[str, Any]:
 @app.get("/api/dataset/state")
 def get_dataset_state() -> dict[str, Any]:
     return dataset_state()
+
+
+@app.get("/api/dataset/diagnostics/metadata-files")
+def get_metadata_file_diagnostics() -> dict[str, Any]:
+    return metadata_folder_diagnostics()
 
 
 @app.get("/api/images/curated-positive")

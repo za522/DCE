@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +37,14 @@ def _folder_filenames(directory: Path) -> set[str]:
     return {path.name for path in list_image_files(directory)}
 
 
+def _stage_files() -> dict[str, set[str]]:
+    return {
+        "review": _folder_filenames(review_dir()),
+        "curated": _folder_filenames(curated_dir()),
+        "rejected": _folder_filenames(rejected_dir()),
+    }
+
+
 def _sum_runs(runs: list[dict[str, Any]], key: str) -> int:
     return sum(int((run.get("summary") or {}).get(key, 0) or 0) for run in runs)
 
@@ -65,9 +73,10 @@ def dataset_state() -> dict[str, Any]:
     records = load_records()
     records_by_filename = {record.get("filename"): record for record in records if record.get("filename")}
 
-    review_files = _folder_filenames(review_dir())
-    curated_files = _folder_filenames(curated_dir())
-    rejected_files = _folder_filenames(rejected_dir())
+    files_by_stage = _stage_files()
+    review_files = files_by_stage["review"]
+    curated_files = files_by_stage["curated"]
+    rejected_files = files_by_stage["rejected"]
 
     scrape_runs_path = configured_path("scrape_runs_log", "data/metadata/scrape_runs.jsonl")
     scrape_runs = _read_jsonl(scrape_runs_path)
@@ -264,4 +273,83 @@ def dataset_state() -> dict[str, Any]:
             "yolo_zero_warning": yolo["yolo_label_file_count"] == 0 and yolo["yolo_bbox_count"] == 0,
         },
         "consistency_warnings": warnings,
+    }
+
+
+def metadata_folder_diagnostics(limit: int = 200) -> dict[str, Any]:
+    records = load_records()
+    files_by_stage = _stage_files()
+    all_files = set().union(*files_by_stage.values())
+
+    records_by_filename: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for record in records:
+        filename = record.get("filename")
+        if filename:
+            records_by_filename[filename].append(record)
+
+    missing_files = []
+    stage_mismatches = []
+    duplicate_metadata_records = []
+    for filename, items in sorted(records_by_filename.items()):
+        for record in items:
+            stage = record.get("curation_stage") or "unknown"
+            local_path = record.get("local_path")
+            expected_exists = filename in files_by_stage.get(stage, set())
+            folder_stage = next((candidate for candidate, names in files_by_stage.items() if filename in names), None)
+            if stage in files_by_stage and not expected_exists:
+                missing_files.append({
+                    "filename": filename,
+                    "metadata_stage": stage,
+                    "local_path": local_path,
+                    "image_id": record.get("image_id"),
+                    "folder_stage": folder_stage,
+                })
+            if folder_stage and stage in files_by_stage and folder_stage != stage:
+                stage_mismatches.append({
+                    "filename": filename,
+                    "metadata_stage": stage,
+                    "folder_stage": folder_stage,
+                    "local_path": local_path,
+                    "image_id": record.get("image_id"),
+                })
+        if len(items) > 1:
+            duplicate_metadata_records.append({
+                "filename": filename,
+                "count": len(items),
+                "image_ids": [item.get("image_id") for item in items],
+                "stages": [item.get("curation_stage") for item in items],
+            })
+
+    orphan_files = []
+    for stage, filenames in files_by_stage.items():
+        for filename in sorted(filenames - set(records_by_filename)):
+            orphan_files.append({
+                "filename": filename,
+                "folder_stage": stage,
+                "metadata_stage": None,
+            })
+
+    return {
+        "ok": True,
+        "report_only": True,
+        "message": "Report-only metadata/folder diagnostics. No images or metadata were changed.",
+        "summary": {
+            "metadata_records": len(records),
+            "folder_files": len(all_files),
+            "missing_file_records": len(missing_files),
+            "orphan_files_without_metadata": len(orphan_files),
+            "duplicate_metadata_filenames": len(duplicate_metadata_records),
+            "stage_mismatches": len(stage_mismatches),
+        },
+        "missing_file_records": missing_files[:limit],
+        "orphan_files_without_metadata": orphan_files[:limit],
+        "duplicate_metadata_records": duplicate_metadata_records[:limit],
+        "stage_mismatches": stage_mismatches[:limit],
+        "truncated": {
+            "limit": limit,
+            "missing_file_records": len(missing_files) > limit,
+            "orphan_files_without_metadata": len(orphan_files) > limit,
+            "duplicate_metadata_records": len(duplicate_metadata_records) > limit,
+            "stage_mismatches": len(stage_mismatches) > limit,
+        },
     }

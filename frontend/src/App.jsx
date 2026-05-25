@@ -43,6 +43,7 @@ function resultStatus(result) {
 export default function App() {
   const [status, setStatus] = useState(null);
   const [datasetState, setDatasetState] = useState(null);
+  const [metadataDiagnostics, setMetadataDiagnostics] = useState(null);
   const [view, setView] = useState('home');
   const [images, setImages] = useState(EMPTY_IMAGES);
   const [reviewImages, setReviewImages] = useState([]);
@@ -99,6 +100,7 @@ export default function App() {
     setDatasetState(stateData);
     setImages(imageData);
     setCoverage(coverageData);
+    api.metadataFileDiagnostics().then(setMetadataDiagnostics).catch(() => {});
     if (selectedImage && keepSelection) {
       const refreshed = imageData.all.find((item) => item.filename === selectedImage.filename);
       if (refreshed) setSelectedImage(refreshed);
@@ -511,6 +513,7 @@ export default function App() {
             <PipelineOverview
               state={datasetState}
               scriptResults={scriptResults}
+              diagnostics={metadataDiagnostics}
             />
             <CoverageDashboard coverage={coverage} />
           </section>
@@ -663,7 +666,7 @@ export default function App() {
             <StatusSummary title="Audit / Export Status">
               <MiniMetric label="COCO images" value={datasetState?.coco?.coco_images || status?.coco_images || 0} />
               <MiniMetric label="COCO annotations" value={datasetState?.coco?.coco_annotations || status?.coco_annotations || 0} />
-              <MiniMetric label="Unannotated positives" value={datasetState?.annotation?.unannotated_positive_images ?? images.counts.unannotated ?? 0} />
+              <MiniMetric label="YOLO labels / boxes" value={`${datasetState?.audit_export?.yolo_label_file_count || 0} / ${datasetState?.audit_export?.yolo_bbox_count || 0}`} />
               <MiniMetric label="Annotation audit" value={resultStatus(scriptResults.annotation_audit)} />
               <MiniMetric label="Duplicate audit" value={resultStatus(scriptResults.duplicate_audit)} />
               <MiniMetric label="YOLO export" value={resultStatus(scriptResults.yolo_export)} />
