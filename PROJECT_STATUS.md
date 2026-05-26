@@ -200,7 +200,19 @@ This is not a training step. Not all public datasets will be used for training. 
 
 Full external datasets are kept out of Git under `external_datasets/datasets/`.
 
-Future ML experiment scaffold will live under `experiments/ml/` and will handle split generation, YOLO training, evaluation, augmentation, and cross-dataset comparisons.
+ML experiment scaffolding now lives under `experiments/ml/` and is separate from the React/FastAPI dataset engine. It handles later split generation, YOLO training, evaluation, augmentation, and cross-dataset comparisons.
+
+### YOLO Smoke Test
+
+A tiny YOLO smoke-test scaffold exists under `experiments/ml/scripts/` to verify end-to-end ML plumbing only:
+
+- `make_smoke_split.py`
+- `train_yolo_smoke.py`
+- `predict_yolo_smoke.py`
+
+The smoke test uses the current YOLO annotation pool, creates a deterministic tiny split, trains YOLO11n for 3 epochs, and runs predictions. This is not a real model experiment because the current dataset is too small for meaningful accuracy. The first smoke run completed with 12 images, 19 boxes, and prediction produced 0 detections on the tiny test set.
+
+Do not commit smoke-test weights, `runs/`, `data/yolo_export/`, or prediction outputs.
 
 ### YOLO Export Pool And Later Split State
 

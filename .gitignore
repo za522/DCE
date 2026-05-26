@@ -49,6 +49,11 @@ huggingface/
 *.onnx
 checkpoints/
 models/
+runs/
+wandb/
+mlruns/
+experiments/ml/results/*
+!experiments/ml/results/.gitkeep
 
 # Large image and label artifacts
 data/images/

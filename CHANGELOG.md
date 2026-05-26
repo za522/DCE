@@ -134,6 +134,7 @@ Current status:
 
 - Inspect public litter datasets from the UAV litter review before any transfer-learning, augmentation, or benchmark use.
 - Use the new unsplit YOLO annotation pool export for current accepted COCO annotations; defer train/val/test splits to the later ML workflow.
+- Add a tiny YOLO smoke-test scaffold under `experiments/ml/` to verify COCO -> YOLO pool -> split -> train -> predict plumbing. The smoke test is not a real accuracy experiment; the first run completed on 12 images / 19 boxes and produced 0 detections on the tiny test split.
 - Validate and checkpoint Stage 2C batch metadata editing.
 - Stage 2F: add scraper/ingest panel after metadata, curation, and audit workflows are stable.
 - Later: YOLO training and evaluation.
