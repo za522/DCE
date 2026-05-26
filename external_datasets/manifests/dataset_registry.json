@@ -28,7 +28,7 @@
       "classification"
     ],
     "annotation_type_inspected": [],
-    "annotation_format_reported": "class folders",
+    "annotation_format_reported": "class-folder classification dataset",
     "annotation_format_inspected": "",
     "viewpoint": "controlled_object",
     "environment": "clean_background",
@@ -47,11 +47,11 @@
     "useful_for_transfer_learning": false,
     "useful_for_augmentation": false,
     "useful_for_literature_only": true,
-    "notes": "Classification-only clean object dataset; useful for literature context, not direct UAV detection.",
+    "notes": "Controlled classification dataset; useful to show early waste datasets were not object-detection/UAV-ready.",
     "last_inspected_at": ""
   },
   {
-    "dataset_name": "TACO \u2014 Trash Annotations in Context",
+    "dataset_name": "TACO — Trash Annotations in Context",
     "short_name": "taco",
     "uav_or_non_uav": "non_uav",
     "source_urls": [
@@ -69,19 +69,20 @@
     "image_count_inspected": null,
     "annotation_count_inspected": null,
     "class_names_reported": [
-      "hierarchical litter taxonomy"
+      "60 litter categories",
+      "28 super-categories"
     ],
     "class_names_inspected": [],
     "annotation_type_reported": [
-      "bbox",
       "polygon",
-      "segmentation"
+      "mask",
+      "instance segmentation"
     ],
     "annotation_type_inspected": [],
-    "annotation_format_reported": "COCO-like JSON",
+    "annotation_format_reported": "COCO-like segmentation annotations",
     "annotation_format_inspected": "",
-    "viewpoint": "ground_context",
-    "environment": "natural_in_the_wild",
+    "viewpoint": "ground_level",
+    "environment": "in_the_wild_beaches_streets_parks",
     "small_object_relevance": "medium",
     "segmentation_available": true,
     "bbox_available": true,
@@ -91,13 +92,13 @@
     "video_available": false,
     "coco_ready": true,
     "yolo_ready": false,
-    "conversion_needed": "maybe",
+    "conversion_needed": "needed for YOLO; mostly COCO-ready",
     "usefulness_bucket": "augmentation_candidate",
     "useful_for_training": false,
     "useful_for_transfer_learning": true,
     "useful_for_augmentation": true,
     "useful_for_literature_only": false,
-    "notes": "Strong annotation-format comparison; possible mask augmentation after inspection.",
+    "notes": "Natural-scene litter with rich taxonomy and masks; useful for annotation-format comparison and augmentation ideas, not UAV-specific.",
     "last_inspected_at": ""
   },
   {
@@ -112,23 +113,25 @@
     "local_path": "external_datasets/datasets/MJU-Waste",
     "license_notes": "verify upstream license before use",
     "paper_reference": "s11042-026-21440-1 review",
-    "image_count_reported": null,
-    "annotation_count_reported": null,
+    "image_count_reported": "2475 review / 4950 RGB+depth mirrors",
+    "annotation_count_reported": "2525 review / 5026 objects mirrors",
     "image_count_inspected": null,
     "annotation_count_inspected": null,
     "class_names_reported": [
-      "waste objects"
+      "waste"
     ],
     "class_names_inspected": [],
     "annotation_type_reported": [
-      "segmentation",
-      "bbox"
+      "pixel mask",
+      "instance segmentation",
+      "semantic segmentation",
+      "depth"
     ],
     "annotation_type_inspected": [],
-    "annotation_format_reported": "Pascal VOC; COCO",
+    "annotation_format_reported": "COCO/VOC reported; exact download to inspect",
     "annotation_format_inspected": "",
-    "viewpoint": "ground_or_sensor_context",
-    "environment": "controlled_or_semicontrolled",
+    "viewpoint": "controlled_rgbd",
+    "environment": "lab_style_waste_images",
     "small_object_relevance": "medium",
     "segmentation_available": true,
     "bbox_available": true,
@@ -136,15 +139,15 @@
     "classification_only": false,
     "depth_available": true,
     "video_available": false,
-    "coco_ready": true,
+    "coco_ready": "reported",
     "yolo_ready": false,
-    "conversion_needed": "maybe",
+    "conversion_needed": "likely",
     "usefulness_bucket": "transfer_learning_candidate",
     "useful_for_training": false,
     "useful_for_transfer_learning": true,
     "useful_for_augmentation": false,
     "useful_for_literature_only": false,
-    "notes": "RGB-D/depth and segmentation dataset; useful for annotation and modality comparison.",
+    "notes": "RGB-D/depth and segmentation relevance; useful for segmentation/modality discussion, weak UAV relevance.",
     "last_inspected_at": ""
   },
   {
@@ -165,17 +168,17 @@
     "image_count_inspected": null,
     "annotation_count_inspected": null,
     "class_names_reported": [
-      "litter/trash often single class"
+      "litter"
     ],
     "class_names_inspected": [],
     "annotation_type_reported": [
       "bbox"
     ],
     "annotation_type_inspected": [],
-    "annotation_format_reported": "object detection dataset; format to verify",
+    "annotation_format_reported": "one-class litter detection dataset; exact format to inspect",
     "annotation_format_inspected": "",
-    "viewpoint": "ground_context",
-    "environment": "outdoor_real_world",
+    "viewpoint": "ground_level_outdoor",
+    "environment": "natural_cluttered_outdoor",
     "small_object_relevance": "medium",
     "segmentation_available": false,
     "bbox_available": true,
@@ -191,7 +194,7 @@
     "useful_for_transfer_learning": true,
     "useful_for_augmentation": false,
     "useful_for_literature_only": false,
-    "notes": "Outdoor clutter comparison; likely useful for failure-mode and detection-format comparison.",
+    "notes": "Outdoor cluttered litter comparison; relevant for visual messiness but not UAV-specific.",
     "last_inspected_at": ""
   },
   {
@@ -207,12 +210,15 @@
     "local_path": "external_datasets/datasets/ZeroWaste",
     "license_notes": "verify upstream license before use",
     "paper_reference": "s11042-026-21440-1 review",
-    "image_count_reported": null,
-    "annotation_count_reported": null,
+    "image_count_reported": "4503 labelled + 6212 unlabelled / 10715 total",
+    "annotation_count_reported": 27744,
     "image_count_inspected": null,
     "annotation_count_inspected": null,
     "class_names_reported": [
-      "industrial waste classes"
+      "cardboard",
+      "soft plastic",
+      "rigid plastic",
+      "metal"
     ],
     "class_names_inspected": [],
     "annotation_type_reported": [
@@ -220,10 +226,10 @@
       "segmentation"
     ],
     "annotation_type_inspected": [],
-    "annotation_format_reported": "format to inspect",
+    "annotation_format_reported": "COCO-style detection/segmentation",
     "annotation_format_inspected": "",
-    "viewpoint": "fixed_industrial",
-    "environment": "material_recovery_facility",
+    "viewpoint": "top_down_industrial",
+    "environment": "material_recovery_facility_conveyor_belt",
     "small_object_relevance": "low",
     "segmentation_available": true,
     "bbox_available": true,
@@ -231,15 +237,15 @@
     "classification_only": false,
     "depth_available": false,
     "video_available": false,
-    "coco_ready": "unknown",
-    "yolo_ready": "unknown",
+    "coco_ready": true,
+    "yolo_ready": false,
     "conversion_needed": true,
     "usefulness_bucket": "literature_context_only",
     "useful_for_training": false,
     "useful_for_transfer_learning": true,
     "useful_for_augmentation": false,
     "useful_for_literature_only": true,
-    "notes": "Industrial conveyor-belt domain shift; useful as contrast, not direct UAV/outdoor training.",
+    "notes": "Industrial MRF conveyor-belt waste dataset; review table reports 4503 labelled images plus 6212 unlabelled images, 27744 instances, and paper discussion frames 10715 total images; polygon segmentation/detection; strong domain-shift example, not direct UAVape training data.",
     "last_inspected_at": ""
   },
   {
@@ -254,8 +260,8 @@
     "local_path": "external_datasets/datasets/UAV-BD",
     "license_notes": "verify upstream license before use",
     "paper_reference": "s11042-026-21440-1 review",
-    "image_count_reported": null,
-    "annotation_count_reported": null,
+    "image_count_reported": 25407,
+    "annotation_count_reported": 34791,
     "image_count_inspected": null,
     "annotation_count_inspected": null,
     "class_names_reported": [
@@ -266,10 +272,10 @@
       "oriented bbox"
     ],
     "annotation_type_inspected": [],
-    "annotation_format_reported": "OBB format to inspect",
+    "annotation_format_reported": "OBB detection format; inspect exact files",
     "annotation_format_inspected": "",
-    "viewpoint": "uav_aerial",
-    "environment": "outdoor",
+    "viewpoint": "low_altitude_uav",
+    "environment": "outdoor_varied_backgrounds",
     "small_object_relevance": "high",
     "segmentation_available": false,
     "bbox_available": true,
@@ -285,7 +291,7 @@
     "useful_for_transfer_learning": true,
     "useful_for_augmentation": false,
     "useful_for_literature_only": false,
-    "notes": "UAV bottle detection; valuable for small-object and OBB comparison.",
+    "notes": "UAV bottle detection with OBBs; useful for small-object and bbox/OBB/mask annotation strategy comparison.",
     "last_inspected_at": ""
   },
   {
@@ -302,9 +308,9 @@
     "license_notes": "verify upstream license before use",
     "paper_reference": "s11042-026-21440-1 review",
     "image_count_reported": 772,
-    "annotation_count_reported": 3718,
+    "annotation_count_reported": "3716 paper/review; 3718 inspected current JSON",
     "image_count_inspected": 772,
-    "annotation_count_inspected": 3718,
+    "annotation_count_inspected": "3718",
     "class_names_reported": [
       "rubbish"
     ],
@@ -313,16 +319,16 @@
     ],
     "annotation_type_reported": [
       "bbox",
-      "possibly segmentation to verify"
+      "segmentation polygon"
     ],
     "annotation_type_inspected": [
       "bbox",
       "segmentation"
     ],
-    "annotation_format_reported": "COCO-like",
+    "annotation_format_reported": "COCO JSON",
     "annotation_format_inspected": "COCO JSON",
-    "viewpoint": "uav_aerial",
-    "environment": "outdoor",
+    "viewpoint": "low_altitude_uav",
+    "environment": "urban_public_streets_parks_lawns",
     "small_object_relevance": "high",
     "segmentation_available": true,
     "bbox_available": true,
@@ -338,7 +344,7 @@
     "useful_for_transfer_learning": true,
     "useful_for_augmentation": false,
     "useful_for_literature_only": false,
-    "notes": "Full local dataset inspected via ignored symlink to ~/Downloads/UAVVasteDataset. Contains 772 local images matching all 772 COCO image records, 3718 annotations, single class rubbish, and bbox plus segmentation polygon annotations. Existing train/val/test distribution JSON is present but not used by UAVape yet.",
+    "notes": "Full local dataset inspected via ignored symlink. 772 images match 772 COCO image records; inspected current JSON has 3718 annotations while UAVVaste paper/review report 3716; single class rubbish; bbox and segmentation polygons; original split file exists; paper also covers georeferencing detections and embedded/onboard inference; generic class means do not merge blindly with vape-specific UAVape.",
     "last_inspected_at": "2026-05-26T12:25:31.692886+00:00"
   },
   {
@@ -353,24 +359,20 @@
     "local_path": "external_datasets/datasets/HAIDA",
     "license_notes": "verify upstream license before use",
     "paper_reference": "s11042-026-21440-1 review",
-    "image_count_reported": null,
-    "annotation_count_reported": null,
+    "image_count_reported": "1319 annotated + 456 no-litter images",
+    "annotation_count_reported": "6475",
     "image_count_inspected": null,
     "annotation_count_inspected": null,
-    "class_names_reported": [
-      "garbage",
-      "bottles",
-      "marine trash classes to verify"
-    ],
+    "class_names_reported": "garbage; bottles/plastic",
     "class_names_inspected": [],
     "annotation_type_reported": [
-      "bbox or segmentation to verify"
+      "format to inspect"
     ],
     "annotation_type_inspected": [],
-    "annotation_format_reported": "format to inspect",
+    "annotation_format_reported": "inspect later",
     "annotation_format_inspected": "",
-    "viewpoint": "uav_or_aerial",
-    "environment": "marine_or_coastal",
+    "viewpoint": "uav_aerial",
+    "environment": "marine_coastal",
     "small_object_relevance": "high",
     "segmentation_available": "unknown",
     "bbox_available": "unknown",
@@ -386,7 +388,7 @@
     "useful_for_transfer_learning": true,
     "useful_for_augmentation": false,
     "useful_for_literature_only": false,
-    "notes": "High-resolution aerial marine trash dataset; useful for UAV/marine comparison and georeferencing context.",
+    "notes": "UAV/aerial marine/coastal trash dataset; review reports 1319 annotated images, 6475 instances, and 456 no-litter images with garbage and bottles/plastic classes; exact annotation format/classes to inspect; useful for monitoring/georeferencing context.",
     "last_inspected_at": ""
   },
   {
@@ -406,19 +408,16 @@
     "annotation_count_reported": 6719,
     "image_count_inspected": null,
     "annotation_count_inspected": null,
-    "class_names_reported": [
-      "multiple litter classes"
-    ],
+    "class_names_reported": "drink can; clear plastic bottle; glass bottle; other plastic bottle; drink carton; glass jar",
     "class_names_inspected": [],
     "annotation_type_reported": [
-      "polygon",
-      "bbox to verify"
+      "polygon"
     ],
     "annotation_type_inspected": [],
-    "annotation_format_reported": "polygon annotations; format to inspect",
+    "annotation_format_reported": "polygon annotations; exact format to inspect",
     "annotation_format_inspected": "",
-    "viewpoint": "uav_aerial",
-    "environment": "outdoor",
+    "viewpoint": "uav_aerial_altitude_aware",
+    "environment": "outdoor_uav_small_object",
     "small_object_relevance": "high",
     "segmentation_available": true,
     "bbox_available": true,
@@ -427,14 +426,14 @@
     "depth_available": false,
     "video_available": false,
     "coco_ready": "unknown",
-    "yolo_ready": "unknown",
+    "yolo_ready": false,
     "conversion_needed": true,
     "usefulness_bucket": "benchmark_comparison_candidate",
     "useful_for_training": true,
     "useful_for_transfer_learning": true,
     "useful_for_augmentation": true,
     "useful_for_literature_only": false,
-    "notes": "UAV small-object litter benchmark; altitude-aware and useful for UAVape comparison.",
+    "notes": "UAV small-object litter dataset with polygon annotations, six litter classes, and altitude variation from 1m and 5m-30m AGL; strong relevance to UAVape benchmark comparison.",
     "last_inspected_at": ""
   }
 ]
