@@ -215,6 +215,9 @@ export default function PipelineOverview({ state, scriptResults, diagnostics }) 
 
       <div className="stage-counts-grid">
         <StageCounts title="Collect">
+          <div className="pipeline-helper-card">
+            Staging is a temporary holding area for newly scraped images. Each scrape run creates a batch of candidate images. The ingest step validates that batch, removes duplicates/corrupt/low-resolution files, and only accepted images are moved into the Review queue.
+          </div>
           <details className="stat-collapse">
             <summary>Last scrape run stats</summary>
             <div className="pipeline-metrics nested-metrics">

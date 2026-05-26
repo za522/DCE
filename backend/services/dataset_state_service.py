@@ -66,7 +66,7 @@ def _sum_runs(runs: list[dict[str, Any]], key: str) -> int:
 
 
 def _yolo_label_counts() -> dict[str, int]:
-    labels_dir = PROJECT_ROOT / "data" / "labels"
+    labels_dir = PROJECT_ROOT / "data" / "yolo_export" / "all" / "labels"
     files = list(labels_dir.glob("**/*.txt")) if labels_dir.exists() else []
     boxes = 0
     for path in files:
@@ -211,7 +211,7 @@ def dataset_state() -> dict[str, Any]:
         warnings.append({
             "level": "info",
             "code": "yolo_export_zero_labels",
-            "message": "YOLO export currently has 0 label files / 0 boxes, likely because the split/export workflow is not finalised.",
+            "message": "YOLO annotation pool currently has 0 label files / 0 boxes. Run COCO -> YOLO Export after accepting annotations.",
         })
 
     return {
@@ -284,7 +284,7 @@ def dataset_state() -> dict[str, Any]:
         "audit_export": {
             "last_annotation_audit_status": _status_from_artifact(PROJECT_ROOT / "data" / "metadata" / "annotation_audit.json"),
             "last_duplicate_audit_status": _status_from_artifact(PROJECT_ROOT / "data" / "metadata" / "duplicate_report.csv"),
-            "last_yolo_export_status": _status_from_artifact(PROJECT_ROOT / "dataset.yaml"),
+            "last_yolo_export_status": _status_from_artifact(PROJECT_ROOT / "data" / "yolo_export" / "dataset.yaml"),
             **yolo,
             "yolo_zero_warning": yolo["yolo_label_file_count"] == 0 and yolo["yolo_bbox_count"] == 0,
         },

@@ -31,11 +31,11 @@ SCRIPT_COMMANDS: dict[str, dict[str, Any]] = {
         "timeout": 180,
     },
     "yolo_export": {
-        "label": "COCO to YOLO export",
-        "script": "convert_coco_to_yolo.py",
-        "command": lambda: [*_project_python_command(), "scripts/convert_coco_to_yolo.py"],
+        "label": "COCO to YOLO annotation pool export",
+        "script": "export_coco_to_yolo_pool.py",
+        "command": lambda: [*_python3_command(), "scripts/export_coco_to_yolo_pool.py"],
         "timeout": 180,
-        "warning": "YOLO export currently may produce 0 labels / 0 boxes until the split/export workflow is finalised.",
+        "warning": "Split-based YOLO export is deferred. This creates an unsplit YOLO-ready annotation pool.",
     },
     "duplicate_audit": {
         "label": "Duplicate image audit",

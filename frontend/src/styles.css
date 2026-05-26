@@ -382,6 +382,16 @@ header p,
   font-size: 13px;
 }
 
+.pipeline-helper-card {
+  padding: 10px;
+  border: 1px solid #d6e4dc;
+  border-radius: 6px;
+  background: #f2faf5;
+  color: #345143;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .category-stats-grid > div {
   display: grid;
   gap: 5px;

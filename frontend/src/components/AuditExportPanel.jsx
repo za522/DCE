@@ -21,10 +21,10 @@ const TASKS = [
   {
     key: 'yolo_export',
     title: 'COCO to YOLO Export',
-    description: 'Converts accepted COCO annotations into YOLO labels and dataset.yaml.',
+    description: 'Exports accepted COCO annotations into a YOLO-ready annotation pool.',
     runLabel: 'Run YOLO export',
     statusKey: 'yolo_export',
-    warning: 'YOLO export currently may produce 0 labels / 0 boxes until the split/export workflow is finalised.',
+    warning: 'Split-based YOLO export is deferred. This panel creates an unsplit YOLO-ready annotation pool.',
   },
   {
     key: 'manifest',
@@ -145,7 +145,7 @@ export default function AuditExportPanel({ availability, results, runningKey, on
 
       <div className="export-warning">
         <AlertTriangle size={17} />
-        <span>YOLO export currently may produce 0 labels / 0 boxes until the split/export workflow is finalised.</span>
+        <span>Split-based YOLO export is deferred. This panel creates an unsplit YOLO-ready annotation pool.</span>
       </div>
 
       <div className="collection-metrics">
@@ -153,7 +153,7 @@ export default function AuditExportPanel({ availability, results, runningKey, on
         <div><span>COCO annotations</span><strong>{coco.coco_annotations || 0}</strong></div>
         <div><span>YOLO labels / boxes</span><strong>{auditExport.yolo_label_file_count || 0} / {auditExport.yolo_bbox_count || 0}</strong></div>
       </div>
-      <p className="helper-note">COCO images = image records registered in coco_master.json. COCO annotations = accepted vape object annotations; one image can have multiple annotations. YOLO labels / boxes = exported YOLO label files and bounding boxes for model training.</p>
+      <p className="helper-note">COCO images = image records registered in coco_master.json. COCO annotations = accepted vape object annotations; one image can have multiple annotations. YOLO labels / boxes = exported pool label files and bounding boxes. Train/val/test splitting will be handled later in the model-training workflow.</p>
 
       <div className="not-ready-card">
         <AlertTriangle size={17} />

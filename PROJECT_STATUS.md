@@ -90,11 +90,11 @@ Stage 2D added React/FastAPI review curation:
 Stage 2E added an Audit / Export panel:
 
 - annotation audit button wrapping `scripts/audit_annotations.py`
-- COCO to YOLO export button wrapping `scripts/convert_coco_to_yolo.py`
+- COCO to YOLO export button wrapping `scripts/export_coco_to_yolo_pool.py`
 - manifest generation button wrapping `scripts/generate_manifest.py`
 - dataset report action shown as unavailable when `scripts/generate_dataset_report.py` is missing
 - command status, return code, stdout, stderr, duration, and timestamps in the React UI
-- persistent warning that YOLO export may produce `0` labels/boxes until split/export workflow is finalised
+- persistent note that split-based YOLO export is deferred and the app creates an unsplit YOLO-ready annotation pool
 
 Stage 2F added the image collection MVP:
 
@@ -177,11 +177,16 @@ Latest checks:
 
 ## Current Blockers And Known TODOs
 
-### YOLO Export Split State
+### YOLO Export Pool And Later Split State
 
-TODO: Revisit YOLO export after annotation + dataset split workflow is finalised. Current `convert_coco_to_yolo.py` runs successfully but exports `0` labels/boxes because annotated images are not yet included in the active `train`/`val`/`test` export split.
+Current React/FastAPI export uses `scripts/export_coco_to_yolo_pool.py` to create one unsplit YOLO-ready annotation pool from accepted COCO annotations:
 
-Do not treat this as a COCO annotation failure if `scripts/audit_annotations.py` passes. The likely issue is the active split/export state, not the annotation storage format.
+- `data/yolo_export/all/images/`
+- `data/yolo_export/all/labels/`
+- `data/yolo_export/dataset.yaml`
+- `data/yolo_export/export_manifest.csv`
+
+Train/val/test splitting is deferred to the later model-training workflow, where different split strategies can be compared. The old split-based `scripts/convert_coco_to_yolo.py` remains available and unchanged for that later stage.
 
 ### SAM 3 Access
 

@@ -54,6 +54,7 @@ models/
 data/images/
 data/videos/
 data/labels/
+data/yolo_export/
 data/annotations/export/
 data/annotations/sam_assist_proposals/
 data/annotations/sam3_proposals/
