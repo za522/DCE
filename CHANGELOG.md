@@ -132,11 +132,30 @@ Current status:
 
 ## Current Known TODOs
 
-- Revisit YOLO export after annotation and dataset split workflow is finalised. `convert_coco_to_yolo.py` currently runs successfully but may export `0` labels/boxes when annotated images are not included in the active train/val/test split.
+- Inspect public litter datasets from the UAV litter review before any transfer-learning, augmentation, or benchmark use.
+- Use the new unsplit YOLO annotation pool export for current accepted COCO annotations; defer train/val/test splits to the later ML workflow.
 - Validate and checkpoint Stage 2C batch metadata editing.
 - Stage 2F: add scraper/ingest panel after metadata, curation, and audit workflows are stable.
 - Later: YOLO training and evaluation.
 - Later: video/temporal consolidation for related frames or future drone/field footage.
+
+## Public Dataset Inspection Scaffold
+
+Added a separate scaffold for inspecting the nine major public litter/waste datasets discussed in the UAV litter review:
+
+- TrashNet
+- TACO
+- MJU-Waste
+- PlastOPol
+- ZeroWaste
+- UAV-BD
+- UAVVaste
+- HAIDA
+- SODA
+
+This scaffold is for dataset structure inspection, not training. It records source links, reported counts/classes, likely annotation formats, usefulness buckets, and future adapter placeholders. Full external datasets are ignored by Git under `external_datasets/datasets/`.
+
+The dissertation value is to document fragmentation across viewpoint, taxonomy, annotation type, and dataset format, then position UAVape as a standardised COCO-native, failure-mode-aware dataset construction pipeline for vape-specific hazardous micro-litter.
 
 ## Dissertation Relevance
 

@@ -1,0 +1,39 @@
+{
+  "dataset_name": "UAVVaste",
+  "path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/external_datasets/datasets/uavvaste",
+  "exists": true,
+  "inspected_at": "2026-05-26T11:53:21.367527+00:00",
+  "image_count": 0,
+  "image_file_count": 0,
+  "coco_image_count": 772,
+  "referenced_image_count": 772,
+  "annotation_count": 3718,
+  "annotation_formats": [
+    "COCO"
+  ],
+  "class_names": [
+    "rubbish"
+  ],
+  "coco_files": [
+    {
+      "path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/external_datasets/datasets/uavvaste/annotations/annotations.json",
+      "image_count": 772,
+      "annotation_count": 3718,
+      "class_names": [
+        "rubbish"
+      ],
+      "has_bbox": true,
+      "has_segmentation": true
+    }
+  ],
+  "yolo_label_file_count": 0,
+  "yolo_annotation_rows": 0,
+  "yolo_class_ids": {},
+  "voc_xml_file_count": 0,
+  "mask_like_file_count": 0,
+  "class_folders": [],
+  "has_bbox": true,
+  "has_segmentation": true,
+  "classification_only": false,
+  "notes": "Automatic structure inspection; review manually before conversion or training use."
+}

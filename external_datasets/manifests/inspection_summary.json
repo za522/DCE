@@ -1,0 +1,79 @@
+{
+  "inspected_count": 1,
+  "skipped_count": 8,
+  "summaries": [
+    {
+      "dataset_name": "UAVVaste",
+      "path": "/Users/zainahmad/Downloads/UAVVasteDataset",
+      "exists": true,
+      "inspected_at": "2026-05-26T12:25:54.130498+00:00",
+      "image_count": 772,
+      "image_file_count": 772,
+      "coco_image_count": 772,
+      "referenced_image_count": 772,
+      "annotation_count": 3718,
+      "annotation_formats": [
+        "COCO"
+      ],
+      "class_names": [
+        "rubbish"
+      ],
+      "coco_files": [
+        {
+          "path": "/Users/zainahmad/Downloads/UAVVasteDataset/annotations/annotations.json",
+          "image_count": 772,
+          "annotation_count": 3718,
+          "class_names": [
+            "rubbish"
+          ],
+          "has_bbox": true,
+          "has_segmentation": true
+        }
+      ],
+      "yolo_label_file_count": 0,
+      "yolo_annotation_rows": 0,
+      "yolo_class_ids": {},
+      "voc_xml_file_count": 0,
+      "mask_like_file_count": 0,
+      "class_folders": [],
+      "has_bbox": true,
+      "has_segmentation": true,
+      "classification_only": false,
+      "notes": "Automatic structure inspection; review manually before conversion or training use."
+    }
+  ],
+  "skipped": [
+    {
+      "dataset_name": "TrashNet",
+      "reason": "local_path_missing_or_not_downloaded"
+    },
+    {
+      "dataset_name": "TACO \u2014 Trash Annotations in Context",
+      "reason": "local_path_missing_or_not_downloaded"
+    },
+    {
+      "dataset_name": "MJU-Waste",
+      "reason": "local_path_missing_or_not_downloaded"
+    },
+    {
+      "dataset_name": "PlastOPol",
+      "reason": "local_path_missing_or_not_downloaded"
+    },
+    {
+      "dataset_name": "ZeroWaste",
+      "reason": "local_path_missing_or_not_downloaded"
+    },
+    {
+      "dataset_name": "BDW / UAV-BD",
+      "reason": "local_path_missing_or_not_downloaded"
+    },
+    {
+      "dataset_name": "HAIDA",
+      "reason": "local_path_missing_or_not_downloaded"
+    },
+    {
+      "dataset_name": "SODA",
+      "reason": "local_path_missing_or_not_downloaded"
+    }
+  ]
+}

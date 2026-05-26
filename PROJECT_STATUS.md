@@ -177,6 +177,31 @@ Latest checks:
 
 ## Current Blockers And Known TODOs
 
+### Public Dataset Inspection Scaffold
+
+A public litter dataset inspection scaffold now lives under:
+
+- `external_datasets/`
+- `experiments/dataset_inspection/`
+
+The goal is to inspect the nine datasets discussed in the UAV litter review paper `s11042-026-21440-1.pdf`:
+
+- TrashNet
+- TACO
+- MJU-Waste
+- PlastOPol
+- ZeroWaste
+- UAV-BD
+- UAVVaste
+- HAIDA
+- SODA
+
+This is not a training step. Not all public datasets will be used for training. The purpose is to understand annotation fragmentation across object classes, viewpoint, annotation type, environment, and dataset format, then compare those gaps against UAVape's COCO-native and failure-mode-aware schema.
+
+Full external datasets are kept out of Git under `external_datasets/datasets/`.
+
+Future ML experiment scaffold will live under `experiments/ml/` and will handle split generation, YOLO training, evaluation, augmentation, and cross-dataset comparisons.
+
 ### YOLO Export Pool And Later Split State
 
 Current React/FastAPI export uses `scripts/export_coco_to_yolo_pool.py` to create one unsplit YOLO-ready annotation pool from accepted COCO annotations:

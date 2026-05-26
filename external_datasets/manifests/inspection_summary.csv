@@ -1,0 +1,2 @@
+dataset_name,path,exists,image_count,image_file_count,coco_image_count,referenced_image_count,annotation_count,annotation_formats,class_names,has_bbox,has_segmentation,classification_only,inspected_at
+UAVVaste,/Users/zainahmad/Downloads/UAVVasteDataset,True,772,772,772,772,3718,COCO,rubbish,True,True,False,2026-05-26T12:25:54.130498+00:00
