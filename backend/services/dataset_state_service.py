@@ -45,6 +45,22 @@ def _stage_files() -> dict[str, set[str]]:
     }
 
 
+def _stage_file_paths() -> dict[str, str]:
+    paths: dict[str, str] = {}
+    for stage, directory in {
+        "review": review_dir(),
+        "curated": curated_dir(),
+        "rejected": rejected_dir(),
+    }.items():
+        for path in list_image_files(directory):
+            try:
+                rel_path = path.relative_to(PROJECT_ROOT).as_posix()
+            except ValueError:
+                rel_path = str(path)
+            paths[rel_path] = stage
+    return paths
+
+
 def _sum_runs(runs: list[dict[str, Any]], key: str) -> int:
     return sum(int((run.get("summary") or {}).get(key, 0) or 0) for run in runs)
 
@@ -279,53 +295,75 @@ def dataset_state() -> dict[str, Any]:
 def metadata_folder_diagnostics(limit: int = 200) -> dict[str, Any]:
     records = load_records()
     files_by_stage = _stage_files()
-    all_files = set().union(*files_by_stage.values())
+    file_paths_by_stage = _stage_file_paths()
+    all_files = set(file_paths_by_stage)
 
     records_by_filename: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    records_by_path: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for record in records:
         filename = record.get("filename")
         if filename:
             records_by_filename[filename].append(record)
+        local_path = record.get("local_path")
+        if local_path:
+            records_by_path[local_path].append(record)
 
     missing_files = []
     stage_mismatches = []
-    duplicate_metadata_records = []
-    for filename, items in sorted(records_by_filename.items()):
-        for record in items:
-            stage = record.get("curation_stage") or "unknown"
-            local_path = record.get("local_path")
-            expected_exists = filename in files_by_stage.get(stage, set())
-            folder_stage = next((candidate for candidate, names in files_by_stage.items() if filename in names), None)
-            if stage in files_by_stage and not expected_exists:
-                missing_files.append({
-                    "filename": filename,
-                    "metadata_stage": stage,
-                    "local_path": local_path,
-                    "image_id": record.get("image_id"),
-                    "folder_stage": folder_stage,
-                })
-            if folder_stage and stage in files_by_stage and folder_stage != stage:
-                stage_mismatches.append({
-                    "filename": filename,
-                    "metadata_stage": stage,
-                    "folder_stage": folder_stage,
-                    "local_path": local_path,
-                    "image_id": record.get("image_id"),
-                })
+    for record in records:
+        stage = record.get("curation_stage") or "unknown"
+        if stage not in files_by_stage:
+            continue
+        local_path = record.get("local_path")
+        folder_stage = file_paths_by_stage.get(local_path or "")
+        if local_path not in file_paths_by_stage:
+            missing_files.append({
+                "filename": record.get("filename"),
+                "metadata_stage": stage,
+                "local_path": local_path,
+                "image_id": record.get("image_id"),
+                "folder_stage": folder_stage,
+            })
+        elif folder_stage != stage:
+            stage_mismatches.append({
+                "filename": record.get("filename"),
+                "metadata_stage": stage,
+                "folder_stage": folder_stage,
+                "local_path": local_path,
+                "image_id": record.get("image_id"),
+            })
+
+    exact_duplicate_paths = []
+    for local_path, items in sorted(records_by_path.items()):
         if len(items) > 1:
-            duplicate_metadata_records.append({
-                "filename": filename,
+            exact_duplicate_paths.append({
+                "local_path": local_path,
+                "filename": items[0].get("filename"),
                 "count": len(items),
                 "image_ids": [item.get("image_id") for item in items],
                 "stages": [item.get("curation_stage") for item in items],
             })
 
+    cross_stage_filename_collisions = []
+    for filename, items in sorted(records_by_filename.items()):
+        paths = sorted({item.get("local_path") for item in items if item.get("local_path")})
+        stages = sorted({file_paths_by_stage.get(path, "unknown") for path in paths})
+        if len(paths) > 1:
+            cross_stage_filename_collisions.append({
+                "filename": filename,
+                "paths": paths,
+                "stages": stages,
+                "count": len(items),
+            })
+
     orphan_files = []
-    for stage, filenames in files_by_stage.items():
-        for filename in sorted(filenames - set(records_by_filename)):
+    for local_path, stage in sorted(file_paths_by_stage.items()):
+        if local_path not in records_by_path:
+            filename = Path(local_path).name
             orphan_files.append({
                 "filename": filename,
                 "folder_stage": stage,
+                "local_path": local_path,
                 "metadata_stage": None,
             })
 
@@ -338,18 +376,21 @@ def metadata_folder_diagnostics(limit: int = 200) -> dict[str, Any]:
             "folder_files": len(all_files),
             "missing_file_records": len(missing_files),
             "orphan_files_without_metadata": len(orphan_files),
-            "duplicate_metadata_filenames": len(duplicate_metadata_records),
+            "exact_duplicate_metadata_paths": len(exact_duplicate_paths),
+            "cross_stage_filename_collisions_documented": len(cross_stage_filename_collisions),
             "stage_mismatches": len(stage_mismatches),
         },
         "missing_file_records": missing_files[:limit],
         "orphan_files_without_metadata": orphan_files[:limit],
-        "duplicate_metadata_records": duplicate_metadata_records[:limit],
+        "exact_duplicate_metadata_paths": exact_duplicate_paths[:limit],
+        "cross_stage_filename_collisions": cross_stage_filename_collisions[:limit],
         "stage_mismatches": stage_mismatches[:limit],
         "truncated": {
             "limit": limit,
             "missing_file_records": len(missing_files) > limit,
             "orphan_files_without_metadata": len(orphan_files) > limit,
-            "duplicate_metadata_records": len(duplicate_metadata_records) > limit,
+            "exact_duplicate_metadata_paths": len(exact_duplicate_paths) > limit,
+            "cross_stage_filename_collisions": len(cross_stage_filename_collisions) > limit,
             "stage_mismatches": len(stage_mismatches) > limit,
         },
     }

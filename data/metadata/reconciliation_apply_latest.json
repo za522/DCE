@@ -1,0 +1,556 @@
+{
+  "timestamp": "2026-05-25T23:57:22.086016+00:00",
+  "report_only": true,
+  "records_before": 803,
+  "files_on_disk": 803,
+  "orphan_files_without_metadata": [
+    {
+      "filename": "manual_positive_0004.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/manual_positive_0004.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/manual_positive_0004.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "small_torch_on_ground_0000.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/small_torch_on_ground_0000.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/small_torch_on_ground_0000.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "stage2d_dummy_review_hard_negative.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/stage2d_dummy_review_hard_negative.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/stage2d_dummy_review_hard_negative.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "stage2d_dummy_review_negative.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/stage2d_dummy_review_negative.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/stage2d_dummy_review_negative.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "stage2d_dummy_review_positive.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/stage2d_dummy_review_positive.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/stage2d_dummy_review_positive.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "stage2d_dummy_review_reject.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/stage2d_dummy_review_reject.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/stage2d_dummy_review_reject.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    }
+  ],
+  "missing_file_records": [
+    {
+      "filename": "small_twig_pavement_0001.jpg",
+      "image_id": "3a348270-b7d9-43cf-a316-a648da877da8",
+      "local_path": "data/images/raw/hard_negative/small_twig_pavement_0001.jpg",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    },
+    {
+      "filename": "lip_balm_tube_ground_0000.jpg",
+      "image_id": "d68287f8-340b-4495-b18e-2388393bbb8c",
+      "local_path": "data/images/raw/hard_negative/lip_balm_tube_ground_0000.jpg",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    },
+    {
+      "filename": "lip_balm_tube_ground_0001.webp",
+      "image_id": "2acd9af1-00dc-4d4d-b894-f33486b4bbaa",
+      "local_path": "data/images/raw/hard_negative/lip_balm_tube_ground_0001.webp",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    },
+    {
+      "filename": "battery_aa_ground_outdoor_0001.jpg",
+      "image_id": "8c5e6e51-84a3-4ff1-a439-19df693dada7",
+      "local_path": "data/images/raw/hard_negative/battery_aa_ground_outdoor_0001.jpg",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    },
+    {
+      "filename": "glue_stick_ground_0001.jpg",
+      "image_id": "132aee03-f03f-4a64-af04-39d3d4303cbb",
+      "local_path": "data/images/raw/hard_negative/glue_stick_ground_0001.jpg",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    }
+  ],
+  "exact_duplicate_metadata_paths": [
+    {
+      "local_path": "data/images/curated/small_torch_on_ground_0000.jpg",
+      "filename": "small_torch_on_ground_0000.jpg",
+      "actual_stage": "curated",
+      "keep_image_id": "89bbc684-99b6-4f83-b1a0-0892106ec8f5",
+      "archive_image_ids": [
+        "072d3545-3b75-48ad-ac11-7a3029ee3d1f"
+      ],
+      "recommended_action": "archive duplicate metadata record(s); keep the best current record"
+    }
+  ],
+  "cross_stage_filename_collisions": [
+    {
+      "filename": "inhaler_on_ground_0000.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0000.jpg",
+        "data/images/rejected/inhaler_on_ground_0000.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0002.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0002.jpg",
+        "data/images/rejected/inhaler_on_ground_0002.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0003.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0003.jpg",
+        "data/images/rejected/inhaler_on_ground_0003.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0004.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0004.jpg",
+        "data/images/rejected/inhaler_on_ground_0004.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0005.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0005.jpg",
+        "data/images/rejected/inhaler_on_ground_0005.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0008.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0008.jpg",
+        "data/images/rejected/inhaler_on_ground_0008.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0009.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0009.jpg",
+        "data/images/rejected/inhaler_on_ground_0009.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0016.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0016.jpg",
+        "data/images/rejected/inhaler_on_ground_0016.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "lip_balm_on_ground_0003.jpg",
+      "paths": [
+        "data/images/curated/lip_balm_on_ground_0003.jpg",
+        "data/images/rejected/lip_balm_on_ground_0003.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "marker_pen_on_ground_0001.jpg",
+      "paths": [
+        "data/images/curated/marker_pen_on_ground_0001.jpg",
+        "data/images/rejected/marker_pen_on_ground_0001.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "marker_pen_on_ground_0003.jpg",
+      "paths": [
+        "data/images/curated/marker_pen_on_ground_0003.jpg",
+        "data/images/rejected/marker_pen_on_ground_0003.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "marker_pen_on_ground_0008.jpg",
+      "paths": [
+        "data/images/curated/marker_pen_on_ground_0008.jpg",
+        "data/images/rejected/marker_pen_on_ground_0008.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    }
+  ],
+  "stage_updates": [],
+  "summary": {
+    "orphan_files_without_metadata": 6,
+    "missing_file_records": 5,
+    "exact_duplicate_metadata_paths": 1,
+    "cross_stage_filename_collisions_documented": 12,
+    "stage_updates": 0,
+    "records_to_archive": 1,
+    "orphan_records_to_register": 6
+  }
+}
+
+Applying safe reconciliation fixes...
+
+{
+  "timestamp": "2026-05-25T23:57:22.086016+00:00",
+  "report_only": false,
+  "records_before": 803,
+  "files_on_disk": 803,
+  "orphan_files_without_metadata": [
+    {
+      "filename": "manual_positive_0004.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/manual_positive_0004.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/manual_positive_0004.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "small_torch_on_ground_0000.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/small_torch_on_ground_0000.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/small_torch_on_ground_0000.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "stage2d_dummy_review_hard_negative.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/stage2d_dummy_review_hard_negative.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/stage2d_dummy_review_hard_negative.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "stage2d_dummy_review_negative.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/stage2d_dummy_review_negative.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/stage2d_dummy_review_negative.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "stage2d_dummy_review_positive.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/stage2d_dummy_review_positive.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/stage2d_dummy_review_positive.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    },
+    {
+      "filename": "stage2d_dummy_review_reject.jpg",
+      "stage": "rejected",
+      "local_path": "data/images/rejected/stage2d_dummy_review_reject.jpg",
+      "absolute_path": "/Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/data/images/rejected/stage2d_dummy_review_reject.jpg",
+      "recommended_action": "register orphan metadata because folder stage is clear"
+    }
+  ],
+  "missing_file_records": [
+    {
+      "filename": "small_twig_pavement_0001.jpg",
+      "image_id": "3a348270-b7d9-43cf-a316-a648da877da8",
+      "local_path": "data/images/raw/hard_negative/small_twig_pavement_0001.jpg",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    },
+    {
+      "filename": "lip_balm_tube_ground_0000.jpg",
+      "image_id": "d68287f8-340b-4495-b18e-2388393bbb8c",
+      "local_path": "data/images/raw/hard_negative/lip_balm_tube_ground_0000.jpg",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    },
+    {
+      "filename": "lip_balm_tube_ground_0001.webp",
+      "image_id": "2acd9af1-00dc-4d4d-b894-f33486b4bbaa",
+      "local_path": "data/images/raw/hard_negative/lip_balm_tube_ground_0001.webp",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    },
+    {
+      "filename": "battery_aa_ground_outdoor_0001.jpg",
+      "image_id": "8c5e6e51-84a3-4ff1-a439-19df693dada7",
+      "local_path": "data/images/raw/hard_negative/battery_aa_ground_outdoor_0001.jpg",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    },
+    {
+      "filename": "glue_stick_ground_0001.jpg",
+      "image_id": "132aee03-f03f-4a64-af04-39d3d4303cbb",
+      "local_path": "data/images/raw/hard_negative/glue_stick_ground_0001.jpg",
+      "curation_stage": "raw",
+      "recommended_action": "leave untouched unless manually verified",
+      "reason": "metadata local_path does not exist on disk"
+    }
+  ],
+  "exact_duplicate_metadata_paths": [
+    {
+      "local_path": "data/images/curated/small_torch_on_ground_0000.jpg",
+      "filename": "small_torch_on_ground_0000.jpg",
+      "actual_stage": "curated",
+      "keep_image_id": "89bbc684-99b6-4f83-b1a0-0892106ec8f5",
+      "archive_image_ids": [
+        "072d3545-3b75-48ad-ac11-7a3029ee3d1f"
+      ],
+      "recommended_action": "archive duplicate metadata record(s); keep the best current record"
+    }
+  ],
+  "cross_stage_filename_collisions": [
+    {
+      "filename": "inhaler_on_ground_0000.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0000.jpg",
+        "data/images/rejected/inhaler_on_ground_0000.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0002.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0002.jpg",
+        "data/images/rejected/inhaler_on_ground_0002.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0003.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0003.jpg",
+        "data/images/rejected/inhaler_on_ground_0003.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0004.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0004.jpg",
+        "data/images/rejected/inhaler_on_ground_0004.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0005.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0005.jpg",
+        "data/images/rejected/inhaler_on_ground_0005.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0008.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0008.jpg",
+        "data/images/rejected/inhaler_on_ground_0008.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0009.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0009.jpg",
+        "data/images/rejected/inhaler_on_ground_0009.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "inhaler_on_ground_0016.jpg",
+      "paths": [
+        "data/images/curated/inhaler_on_ground_0016.jpg",
+        "data/images/rejected/inhaler_on_ground_0016.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "lip_balm_on_ground_0003.jpg",
+      "paths": [
+        "data/images/curated/lip_balm_on_ground_0003.jpg",
+        "data/images/rejected/lip_balm_on_ground_0003.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "marker_pen_on_ground_0001.jpg",
+      "paths": [
+        "data/images/curated/marker_pen_on_ground_0001.jpg",
+        "data/images/rejected/marker_pen_on_ground_0001.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "marker_pen_on_ground_0003.jpg",
+      "paths": [
+        "data/images/curated/marker_pen_on_ground_0003.jpg",
+        "data/images/rejected/marker_pen_on_ground_0003.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    },
+    {
+      "filename": "marker_pen_on_ground_0008.jpg",
+      "paths": [
+        "data/images/curated/marker_pen_on_ground_0008.jpg",
+        "data/images/rejected/marker_pen_on_ground_0008.jpg"
+      ],
+      "stages": [
+        "curated",
+        "rejected"
+      ],
+      "record_count": 2,
+      "recommended_action": "document intentional cross-stage filename collision; do not archive automatically"
+    }
+  ],
+  "stage_updates": [],
+  "summary": {
+    "orphan_files_without_metadata": 6,
+    "missing_file_records": 5,
+    "exact_duplicate_metadata_paths": 1,
+    "cross_stage_filename_collisions_documented": 12,
+    "stage_updates": 0,
+    "records_to_archive": 1,
+    "orphan_records_to_register": 6
+  },
+  "applied_at": "2026-05-25T23:57:22.130286+00:00",
+  "records_after": 808,
+  "records_archived": 1,
+  "orphan_records_registered": 6,
+  "download_log_backup": "data/metadata/download_log.backup_before_reconcile_20260525_235722.jsonl",
+  "curation_log_backup": "data/metadata/curation_log.backup_before_reconcile_20260525_235722.jsonl",
+  "archive_path": "data/metadata/archived_reconcile_records_20260525_235722.jsonl",
+  "report_path": "data/metadata/reconciliation_report_20260525_235722.json",
+  "image_files_moved_or_deleted": 0
+}

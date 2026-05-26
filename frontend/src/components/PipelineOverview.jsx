@@ -138,7 +138,8 @@ function DiagnosticsPanel({ diagnostics }) {
   const sections = [
     ['missing_file_records', 'Metadata Records With Missing Files'],
     ['orphan_files_without_metadata', 'Image Files Without Metadata'],
-    ['duplicate_metadata_records', 'Duplicate Metadata Records'],
+    ['exact_duplicate_metadata_paths', 'Exact Duplicate Metadata Paths'],
+    ['cross_stage_filename_collisions', 'Documented Cross-Stage Filename Collisions'],
     ['stage_mismatches', 'Stage Mismatches'],
   ];
   return (
@@ -151,7 +152,8 @@ function DiagnosticsPanel({ diagnostics }) {
       </div>
       <div className="diagnostic-explainer">
         <p><strong>Orphan file</strong> = an image exists on disk but has no metadata record.</p>
-        <p><strong>Duplicate metadata filename</strong> = more than one metadata record references the same filename.</p>
+        <p><strong>Exact duplicate metadata path</strong> = more than one metadata record references the same file path.</p>
+        <p><strong>Cross-stage filename collision</strong> = the same basename exists in more than one stage folder; these are documented, not automatically removed.</p>
         <p><strong>Stage mismatch</strong> = metadata curation_stage disagrees with the folder location.</p>
       </div>
       <div className="pipeline-metrics">
