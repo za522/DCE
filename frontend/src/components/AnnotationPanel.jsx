@@ -1,4 +1,4 @@
-import { Play, Check, Trash2, RefreshCcw, X } from 'lucide-react';
+import { Check, MousePointerClick, Trash2, RefreshCcw, X } from 'lucide-react';
 
 export default function AnnotationPanel({
   image,
@@ -9,7 +9,6 @@ export default function AnnotationPanel({
   replaceMode,
   samAvailable,
   busy,
-  onRunSam,
   onAccept,
   onClear,
   onSelectAnnotation,
@@ -38,9 +37,10 @@ export default function AnnotationPanel({
       </section>
 
       <section className="actions">
-        <button className="primary" disabled={!image || !point || !samAvailable || busy} onClick={onRunSam}>
-          <Play size={16} /> Run SAM 2
-        </button>
+        <div className={samAvailable ? 'sam-click-status ok' : 'sam-click-status warn'}>
+          <MousePointerClick size={16} />
+          <span>{samAvailable ? 'Click the image to run SAM 2' : 'SAM 2 unavailable'}</span>
+        </div>
         <button disabled={!proposal || busy || replaceMode} onClick={onAccept}>
           <Check size={16} /> Accept as new
         </button>
@@ -94,7 +94,7 @@ export default function AnnotationPanel({
             <RefreshCcw size={16} /> Replace
           </button>
         </div>
-        {replaceMode ? <p className="replace-note">Replace mode is active. Click a new point, run SAM 2, then confirm replace.</p> : null}
+        {replaceMode ? <p className="replace-note">Replace mode is active. Click a new point on the image, then confirm replace.</p> : null}
       </section>
     </section>
   );

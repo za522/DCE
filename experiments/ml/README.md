@@ -1,10 +1,10 @@
-# UAVape ML Experiment Scaffold
+# UAVape ML Experiments
 
 This folder is intentionally separate from the React/FastAPI dataset engine.
 
-The app is responsible for collecting, curating, annotating, auditing, and exporting datasets. This `experiments/ml/` area is for later split generation, YOLO training, evaluation, and experiment comparison.
+The app is responsible for collecting, curating, annotating, auditing, and exporting datasets. This `experiments/ml/` area is for dataset assembly, split generation, YOLO training, evaluation, notebooks, and experiment comparison.
 
-No model training has been run as part of this scaffold. Do not commit trained weights, model checkpoints, experiment runs, or downloaded public datasets.
+Do not commit trained weights, model checkpoints, experiment runs, or downloaded public datasets. Result folders are ignored and should be regenerated locally.
 
 ## Inputs
 
@@ -23,7 +23,17 @@ data/yolo_export/dataset.yaml
 data/yolo_export/export_manifest.csv
 ```
 
-The ML scripts should generate train/val/test splits from this pool later. Split decisions belong here, not in the React/FastAPI app.
+The ML scripts generate train/val/test splits from this pool. Split decisions belong here, not in the React/FastAPI app.
+
+Synthetic data can also be promoted by the app into:
+
+```text
+data/synthetic/promoted/images/
+data/synthetic/promoted/labels/
+data/synthetic/promoted/synthetic_promotion_manifest.csv
+```
+
+The mixed-export path can combine real exported labels with promoted synthetic labels while keeping provenance in a manifest.
 
 ## Planned Experiments
 
@@ -62,14 +72,40 @@ Use provenance and mapping fields when converting public datasets:
 ```text
 experiments/ml/
   configs/      # experiment configs
-  scripts/      # split/train/evaluate/compare utilities
-  notebooks/    # analysis notebooks
+  scripts/      # conversion, assembly, split, train, evaluate utilities
+  notebooks/    # notebook-style analysis and report figures
   results/      # ignored experiment outputs; .gitkeep only
 ```
 
-## Status
+## Current Scripts
 
-Scaffold only. Training, split generation, and evaluation are deferred.
+- `inspect_external_coco.py` - inspect COCO datasets and save summary artifacts.
+- `convert_external_coco_to_yolo.py` - convert external COCO annotations into YOLO labels.
+- `make_splits.py` - create train/validation/test splits.
+- `assemble_single_class_yolo_dataset.py` - build single-class `vape` dataset variants with provenance tracking.
+- `train_yolo.py` - train Ultralytics YOLO from a YAML config.
+- `evaluate_yolo.py` - evaluate a trained model on validation or held-out test splits.
+- `summarize_yolo_run.py` - summarize run metrics.
+- `convert_percent_py_to_ipynb.py` - convert notebook-style `# %%` Python files into `.ipynb` files without executing them.
+
+## Current Methodology Direction
+
+The current detector plan is a single-class vape detector:
+
+```text
+0 = vape
+```
+
+External datasets with extra classes, such as cigarette/person/vape, should be filtered so only vape labels are retained. Non-vape images can be used as hard negatives when appropriate.
+
+Recommended dataset variants:
+
+1. `real_only`
+2. `real_plus_external`
+3. `real_plus_synthetic`
+4. `real_plus_external_plus_synthetic`
+
+Where possible, keep non-real sources train-only so validation/test metrics remain anchored to real UAVape-style data. See `../../docs/DETECTION_METHODOLOGY_FLOW.md` for the dissertation-facing version of this plan.
 
 ## Tiny YOLO Smoke Test
 
@@ -98,4 +134,4 @@ Smoke-test defaults:
 - model: YOLO11n if available, otherwise YOLOv8n fallback
 - epochs: 3
 
-Later real experiments will compare YOLO11n/YOLO11s, optional YOLOv8 references, hard-negative ablations, UAVVaste transfer learning, and metadata/failure-mode evaluation.
+Later real experiments will compare YOLO11n/YOLO11s, optional YOLOv8 references, hard-negative ablations, synthetic-data ablations, external-data ablations, and metadata/failure-mode evaluation.

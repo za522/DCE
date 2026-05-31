@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, Clock, FileText, Loader2, Play, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { thumbnailUrl } from '../api/client.js';
+import { imageUrl, thumbnailUrl } from '../api/client.js';
 
 const TASKS = [
   {
@@ -25,6 +25,14 @@ const TASKS = [
     runLabel: 'Run YOLO export',
     statusKey: 'yolo_export',
     warning: 'Split-based YOLO export is deferred. This panel creates an unsplit YOLO-ready annotation pool.',
+  },
+  {
+    key: 'mixed_yolo_export',
+    title: 'Real + Synthetic YOLO Pool',
+    description: 'Builds a separate YOLO pool from the real export plus promoted synthetic samples.',
+    runLabel: 'Build mixed YOLO pool',
+    statusKey: 'mixed_yolo_export',
+    warning: 'Uses only promoted synthetic images. COCO and the real-only YOLO export are not modified.',
   },
   {
     key: 'manifest',
@@ -85,6 +93,7 @@ function ScriptResult({ result }) {
 
 function AnnotatedDatasetGrid({ images }) {
   const [query, setQuery] = useState('');
+  const [selectedImage, setSelectedImage] = useState(null);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? images.filter((image) => image.filename.toLowerCase().includes(q)) : images;
@@ -110,7 +119,14 @@ function AnnotatedDatasetGrid({ images }) {
           const meta = image.metadata || {};
           return (
             <figure key={image.filename}>
+              <button
+                className="annotated-thumb-button"
+                type="button"
+                onClick={() => setSelectedImage(image)}
+                aria-label={`Open ${image.filename}`}
+              >
               <img src={thumbnailUrl(image.filename)} alt="" loading="lazy" />
+              </button>
               <figcaption>
                 <strong>{image.filename}</strong>
                 <span>{image.annotation_count || 0} annotation(s)</span>
@@ -124,6 +140,20 @@ function AnnotatedDatasetGrid({ images }) {
           );
         })}
       </div>
+      {selectedImage ? (
+        <div className="image-lightbox" role="dialog" aria-modal="true" aria-label="Annotated image preview" onClick={() => setSelectedImage(null)}>
+          <div className="image-lightbox-card" onClick={(event) => event.stopPropagation()}>
+            <div className="panel-title-row">
+              <div>
+                <h2>{selectedImage.filename}</h2>
+                <p className="muted">{selectedImage.annotation_count || 0} accepted COCO annotation(s)</p>
+              </div>
+              <button onClick={() => setSelectedImage(null)}>Close</button>
+            </div>
+            <img src={imageUrl(selectedImage.filename)} alt={selectedImage.filename} />
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

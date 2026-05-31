@@ -1,0 +1,25 @@
+experiment_name: uavape_yolo11n_baseline
+description: COCO-pretrained YOLO11n fine-tuned on UAVape after split generation.
+
+model:
+  family: yolo
+  candidate: yolo11n
+  pretrained: coco
+
+data:
+  source_pool: data/yolo_export/all
+  split_dir: experiments/ml/results/splits/uavape_default
+  dataset_yaml: experiments/ml/results/splits/uavape_default/dataset.yaml
+  class_names:
+    0: vape
+
+training:
+  epochs: 100
+  image_size: 640
+  batch_size: auto
+  seed: 42
+  device: auto
+
+notes:
+  - Generate train/val/test splits before training.
+  - Do not commit runs, weights, or checkpoints.

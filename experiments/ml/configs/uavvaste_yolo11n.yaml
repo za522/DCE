@@ -1,0 +1,26 @@
+experiment_name: uavvaste_yolo11n_pretraining
+description: YOLO11n experiment on UAVVaste for aerial generic litter transfer-learning research.
+
+model:
+  family: yolo
+  candidate: yolo11n
+  pretrained: coco
+
+data:
+  source_dataset: external_datasets/datasets/uavvaste_full
+  converted_pool: experiments/ml/results/public_yolo_pools/uavvaste
+  split_dir: experiments/ml/results/splits/uavvaste_default
+  class_mapping:
+    rubbish: litter
+
+training:
+  epochs: 100
+  image_size: 640
+  batch_size: auto
+  seed: 42
+  device: auto
+
+notes:
+  - UAVVaste may help aerial litter scale/viewpoint transfer.
+  - UAVVaste is generic rubbish, not vape-specific.
+  - Verify license before using in training.

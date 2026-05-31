@@ -50,6 +50,7 @@ def main():
         get_sam2_last_run_timing,
         run_sam2_with_point,
         run_sam2_with_box,
+        run_sam2_with_boxes,
         save_sam2_proposal,
     )
     timings["sam_import_seconds"] = time.perf_counter() - import_start
@@ -63,6 +64,12 @@ def main():
         elif prompt_type == "box":
             box = args.get("box", [0, 0, 100, 100])
             proposals = run_sam2_with_box(image_path, box, settings)
+        elif prompt_type == "boxes":
+            boxes = args.get("boxes", [])
+            box_results = run_sam2_with_boxes(image_path, boxes, settings)
+            proposals = []
+            for box_result in box_results:
+                proposals.extend(box_result.get("proposals", []))
         else:
             print(json.dumps({"error": f"Unknown prompt_type: {prompt_type}"}))
             sys.exit(1)
@@ -138,12 +145,23 @@ def main():
         response_proposals = []
         for p in proposals:
             response_proposals.append({k: v for k, v in p.items() if not k.startswith("_")})
+        response_box_results = []
+        if prompt_type == "boxes":
+            for box_result in box_results:
+                response_box_results.append({
+                    **{k: v for k, v in box_result.items() if k != "proposals"},
+                    "proposals": [
+                        {k: v for k, v in p.items() if not k.startswith("_")}
+                        for p in box_result.get("proposals", [])
+                    ],
+                })
         timings["worker_total_seconds"] = time.perf_counter() - worker_start
 
         result = {
             "success": True,
             "num_proposals": len(proposals),
             "proposals": response_proposals,
+            "box_results": response_box_results,
             "saved_paths": saved_paths,
             "overlay_path": overlay_path,
             "timings": timings,

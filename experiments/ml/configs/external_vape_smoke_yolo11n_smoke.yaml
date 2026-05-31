@@ -1,0 +1,35 @@
+experiment_name: external_vape_smoke_yolo11n_smoke
+description: Smoke-train YOLO11n on the external Roboflow vape/smoke COCO dataset after conversion to YOLO.
+
+model:
+  family: yolo
+  candidate: yolo11n
+  pretrained: coco
+  weights: yolo11n.pt
+
+data:
+  source_dataset: /Users/zainahmad/Downloads/Vape_smoke_Manual_Val_Fix-Forked on 5-30-2026.coco
+  split_dir: experiments/ml/results/external_vape_smoke_manual_val_fix/splits/default_70_20_10
+  dataset_yaml: experiments/ml/results/external_vape_smoke_manual_val_fix/splits/default_70_20_10/dataset.yaml
+  class_names:
+    0: Cigarette
+    1: Person
+    2: Vape
+
+training:
+  epochs: 3
+  image_size: 640
+  batch_size: 4
+  seed: 42
+  device: auto
+  workers: 0
+
+output:
+  project: experiments/ml/results/external_vape_smoke_manual_val_fix/yolo_runs
+  name: yolo11n_smoke_e3_img640
+  exist_ok: true
+
+notes:
+  - Smoke run only. Use it to verify the training and evaluation pipeline before claiming accuracy.
+  - This external dataset is person/vape/smoke-oriented, not disposable vape litter imagery.
+  - The dataset has three YOLO classes: Cigarette, Person, Vape.

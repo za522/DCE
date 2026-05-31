@@ -135,7 +135,13 @@ def append_annotation(filename: str, proposal: dict[str, Any]) -> dict[str, Any]
     ann = proposal_to_coco_annotation({**proposal, "image_filename": filename}, image_id, 1)
     ann["category_id"] = 1
     ann["status"] = "approved"
-    ann["source"] = ann.get("source", "sam2")
+    ann["source"] = proposal.get("source", ann.get("source", "sam2"))
+    if proposal.get("ai_proposal_id"):
+        ann["ai_proposal_id"] = proposal["ai_proposal_id"]
+    if proposal.get("grounding_prompt"):
+        ann["grounding_prompt"] = proposal["grounding_prompt"]
+    if proposal.get("prompt_source"):
+        ann["prompt_source"] = proposal["prompt_source"]
     ann["created_at"] = datetime.now(timezone.utc).isoformat()
     existing_ids = {int(a.get("id", -1)) for a in coco_data.get("annotations", [])}
     while int(ann["id"]) in existing_ids:
@@ -176,7 +182,13 @@ def replace_annotation(annotation_id: int, filename: str, proposal: dict[str, An
     ann = proposal_to_coco_annotation({**proposal, "image_filename": filename}, image_id, 1)
     ann["category_id"] = 1
     ann["status"] = "approved"
-    ann["source"] = ann.get("source", "sam2")
+    ann["source"] = proposal.get("source", ann.get("source", "sam2"))
+    if proposal.get("ai_proposal_id"):
+        ann["ai_proposal_id"] = proposal["ai_proposal_id"]
+    if proposal.get("grounding_prompt"):
+        ann["grounding_prompt"] = proposal["grounding_prompt"]
+    if proposal.get("prompt_source"):
+        ann["prompt_source"] = proposal["prompt_source"]
     ann["replaces_annotation_id"] = annotation_id
     ann["created_at"] = datetime.now(timezone.utc).isoformat()
     existing_ids = {int(a.get("id", -1)) for a in coco_data.get("annotations", [])}

@@ -304,6 +304,7 @@ Use careful dissertation wording:
 - UAVape's contribution is not only final mAP. It is the design and implementation of a dataset construction pipeline for vape-specific hazardous micro-litter.
 - UAVape adds failure-mode metadata that most public litter datasets do not provide.
 - UAVape enables evaluation by surface, lighting, occlusion, clutter, object condition, scale, viewpoint, and blur.
+- UAVape is not a physical cleaning robot. It is upstream perception and decision-support infrastructure: the future layer can convert detections into map points, heatmaps, evidence crops, cleanup statuses, and task lists for human cleanup teams or future robotic systems.
 - Public datasets such as UAVVaste and SODA are useful for comparison and transfer-learning experiments, but not automatic merging because their taxonomies and viewpoints differ.
 
 Suggested wording:
@@ -313,6 +314,10 @@ Suggested wording:
 Another useful wording:
 
 > UAVape's design contribution is not limited to object-detection accuracy. It provides a reproducible dataset construction engine linking web collection, curation, SAM-assisted COCO annotation, YOLO export, and failure-mode-aware evaluation for disposable vape litter.
+
+And for the later operational layer:
+
+> UAVape should be framed as perception and decision-support infrastructure rather than a cleaning robot. A trained detector can produce geolocated evidence points and litter-density heatmaps that help councils, facilities teams, cleaners, environmental monitoring companies, or future robots prioritise cleanup interventions.
 
 ## 8. Output Tables
 
@@ -344,4 +349,3 @@ See Section 6.
 4. Decide a fixed split strategy, preferably stratified by image/source and possibly by metadata fields where counts allow.
 5. Run YOLO11n/YOLO11s baselines only after the dataset is large enough.
 6. Keep all public dataset use provenance-aware and license-checked.
-

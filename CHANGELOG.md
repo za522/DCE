@@ -130,11 +130,37 @@ Current status:
 - activation is blocked by Hugging Face/Meta gated model access
 - SAM 2 remains the current working annotation assistant
 
+## GroundingDINO + SAM2 Draft Proposals
+
+GroundingDINO + SAM2 draft proposals have been added as the current text-prompt proposal path while SAM 3 remains gated. See [docs/AI_DRAFT_PROPOSALS.md](docs/AI_DRAFT_PROPOSALS.md) for the operational details.
+
+Completed work:
+
+- isolated GroundingDINO runner using the Hugging Face Transformers backend
+- DINO configuration in `config/settings.yaml`
+- current positive prompt `vape`
+- current thresholds: `box_threshold = 0.10`, `text_threshold = 0.10`, `min_score = 0.15`
+- `max_boxes_per_image = 0`, meaning every above-threshold DINO box is sent to SAM2
+- DINO generation restricted to curated positive images
+- SAM2 box-prompt refinement of DINO boxes into draft masks
+- proposal log at `data/annotations/grounded_sam2_proposals.jsonl`
+- UI panel showing DINO status, prompt plan, active drafts, raw DINO details, and clear-all-drafts action
+- raw DINO boxes displayed separately from SAM2 draft masks on the annotation canvas
+
+Key design decision:
+
+- The workflow creates reviewable drafts only. COCO is written only after manual Accept. Rejecting or clearing drafts does not change COCO.
+
+Known operational note:
+
+- FastAPI must be restarted after changing DINO config. If behavior looks stale, check `/api/ai-proposals/config` before debugging DINO itself.
+
 ## Current Known TODOs
 
 - Inspect public litter datasets from the UAV litter review before any transfer-learning, augmentation, or benchmark use.
 - Use the new unsplit YOLO annotation pool export for current accepted COCO annotations; defer train/val/test splits to the later ML workflow.
 - Add a tiny YOLO smoke-test scaffold under `experiments/ml/` to verify COCO -> YOLO pool -> split -> train -> predict plumbing. The smoke test is not a real accuracy experiment; the first run completed on 12 images / 19 boxes and produced 0 detections on the tiny test split.
+- Document the future detection-to-tasking layer: convert vape detections into map points, heatmaps, evidence crops, cleanup statuses, and task lists for human cleanup teams or future robots.
 - Validate and checkpoint Stage 2C batch metadata editing.
 - Stage 2F: add scraper/ingest panel after metadata, curation, and audit workflows are stable.
 - Later: YOLO training and evaluation.

@@ -60,9 +60,12 @@ data/images/
 data/videos/
 data/labels/
 data/yolo_export/
+data/yolo_export_mixed/
+data/synthetic/
 data/annotations/export/
 data/annotations/sam_assist_proposals/
 data/annotations/sam3_proposals/
+data/annotations/grounded_sam2_proposals.jsonl
 data/annotations/*.backup_*
 data/annotations/*backup*
 
@@ -85,3 +88,8 @@ data/metadata/reconciliation_report.json
 
 # Do not version metadata backups even when they are JSONL.
 data/metadata/*backup*
+
+# AI-generated local review state can contain image-derived descriptions and
+# should be recreated locally rather than pushed by default.
+data/metadata/ai_metadata_suggestions.jsonl
+data/metadata/metadata_ai_review_log.jsonl

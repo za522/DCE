@@ -1,79 +1,125 @@
-# UAVape Detection Dataset Pipeline
+# UAVape Dataset Engine
 
-A research-grade, COCO-native Python pipeline for building an image dataset for outdoor disposable vape detection — designed for an MEng robotics perception project with a focus on **failure-mode analysis**.
+UAVape is a research-grade dataset and perception infrastructure project for disposable vape litter detection. The coded system is currently a dataset engine: it collects images, curates positives/negatives/hard negatives, adds failure-mode metadata, supports SAM-assisted COCO annotation, and exports YOLO-ready data.
 
-For current implementation status and roadmap, see [PROJECT_STATUS.md](PROJECT_STATUS.md). For the UI/product direction, see [docs/UI_PRODUCT_SPEC.md](docs/UI_PRODUCT_SPEC.md). For a concise stage-level implementation record, see [CHANGELOG.md](CHANGELOG.md).
+UAVape is **not** a physical cleaning robot. It is the upstream perception and decision-support infrastructure for hazardous vape litter detection. The future project layer converts model detections into cleanup intelligence: map points, heatmaps, evidence crops, and task lists that can help cleaners, councils, facilities teams, environmental monitoring companies, or future robots prioritise interventions.
+
+For a guided entry point, start with [START_HERE.md](START_HERE.md). For current implementation status and roadmap, see [PROJECT_STATUS.md](PROJECT_STATUS.md). For the documentation map, see [docs/DOC_INDEX.md](docs/DOC_INDEX.md). For the UI/product direction, see [docs/UI_PRODUCT_SPEC.md](docs/UI_PRODUCT_SPEC.md). For GroundingDINO + SAM2 draft proposal details, see [docs/AI_DRAFT_PROPOSALS.md](docs/AI_DRAFT_PROPOSALS.md). For a concise stage-level implementation record, see [CHANGELOG.md](CHANGELOG.md).
+
+## Full Project Scope
+
+1. Build a vape-specific dataset engine
+   - scrape/collect images
+   - curate positives, negatives, and hard negatives
+   - add failure-mode metadata
+   - create SAM-assisted COCO annotations
+   - export YOLO-ready data
+
+2. Train/evaluate object detectors
+   - YOLO11n/s baselines
+   - precision, recall, F1, mAP@50, and mAP@50:95
+   - false-positive and false-negative analysis
+   - failure-mode breakdowns by metadata
+   - optional transfer learning from UAVVaste/SODA after inspection
+
+3. Convert detections into operational cleanup intelligence
+   - object detections become map points
+   - repeated detections can be consolidated
+   - map points can create litter-density heatmaps
+   - cleanup teams can prioritise routes or interventions
+   - future robots could consume the same map/task outputs
 
 ## Features
 
 - **Robust Ingestion**: Supports both automated web scraping (Bing) and manual ingestion (phone dumps, drones). Automatically validates, resizes, and deduplicates (exact MD5 & perceptual pHash) on the fly.
 - **Three-Tier Categorization**: Explicit separation of `positive` (contains vapes), `negative` (clean scenes), and `hard_negative` (confusable objects like pens, leaves, straws).
 - **COCO Master Annotations**: Bounding boxes are managed in a master COCO JSON file. 
-- **External Annotation Integration**: Export unlabelled positive images directly to CVAT, Label Studio, or Roboflow, and import the results back into the pipeline.
-- **Automated YOLO Conversion**: Generates `dataset.yaml` and `.txt` labels on demand, correctly mapping COCO `category_id=1` to YOLO `class_id=0`, while automatically generating empty `.txt` labels for negative/hard_negative images.
+- **React/FastAPI Dataset Engine**: Purpose-built UI for Collect -> Review -> Annotate -> Audit / Export.
+- **SAM 2 Annotation Assistant**: Generates proposal masks/boxes from point or box prompts. Proposals are reviewed before being merged into COCO.
+- **GroundingDINO + SAM2 Draft Proposals**: Uses text-prompted DINO boxes and SAM2 masks as human-reviewed drafts for curated positive images. COCO is written only after manual accept.
+- **Automated YOLO Pool Export**: Exports accepted COCO annotations into an unsplit YOLO-ready annotation pool, mapping COCO `category_id=1` to YOLO `class_id=0`.
 - **Rich Failure-Mode Metadata**: Supports >35 fields per image to track `surface` (grass/pavement), `condition` (intact/crushed), `scale_band`, `background_clutter`, and `capture_type`.
-- **Streamlit Web UI**: Ergonomic interface for visually curating images and attaching rich metadata tags.
-- **SAM 3 Annotation Assistant (Optional)**: Uses Meta's Segment Anything Model 3 as a foundation-model-assisted annotation tool. Generates candidate masks/boxes via text prompts ("vape", "discarded vape") which can be reviewed and merged into the COCO master dataset. This reduces manual annotation effort while keeping YOLO as the primary deployable detector.
+- **Streamlit Fallback UI**: Older proof-of-concept interface retained as fallback/reference.
+- **SAM 3 Annotation Assistant (Optional/Future)**: Preserved for future text-prompt-assisted proposals once gated access is available.
 
 ## Quick Start
 
+The current primary app is the React/FastAPI dataset engine.
+
 ```bash
-# 1. Clone and set up
+# 1. Clone and set up Python
 cd vape-detection-dataset
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. Ingest Data (Scraping or Manual)
-python scripts/download_images.py          # Scrape from Bing straight into review/
-# OR
-python scripts/ingest_images.py ~/Desktop/vape_photos --category positive # Ingest your own data
+# 2. Start backend
+uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 
-# 3. Curate & Tag Metadata
-streamlit run scripts/_curate_web_ui.py    # Move to curated/ and assign metadata tags
-
-# 4. Annotate Positives
-python scripts/export_for_annotation.py    # Exports curated positives to data/annotations/export
-# ... upload to CVAT/Label Studio, draw boxes, export as COCO JSON ...
-python scripts/import_annotations.py path/to/your/completed_coco.json # Merges into master
-python scripts/audit_annotations.py        # Validates your bounding boxes
-
-# 5. Export to YOLO
-python scripts/split_dataset.py            # Splits curated images into train/val/test
-python scripts/convert_coco_to_yolo.py     # Generates YOLO labels and dataset.yaml
+# 3. Start frontend in another terminal
+cd frontend
+npm install
+npm run dev -- --host 127.0.0.1
 ```
+
+Open:
+
+```text
+http://127.0.0.1:5173/
+```
+
+Optional:
+
+- Set `OPENAI_API_KEY` to enable OpenAI vision metadata suggestions.
+- GroundingDINO and SAM2 use separate local model environments; see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/AI_DRAFT_PROPOSALS.md](docs/AI_DRAFT_PROPOSALS.md).
+- The older Streamlit interface is retained as a fallback/reference, but it is not the main workflow.
 
 ## Pipeline Workflow
 
 ```
-                  ┌────────────────────┐
-                  │ download / ingest  │ Auto-dedupe (MD5/pHash) & Resize
-                  └─────────┬──────────┘ → lands in data/images/review/
-                            │
-                  ┌─────────▼──────────┐
-                  │      curate        │ Web UI (Streamlit)
-                  └─────────┬──────────┘ → moves to curated/ or rejected/
-                            │
-                  ┌─────────▼──────────┐
-                  │export_for_annotation│ Creates coco_skeleton.json
-                  └─────────┬──────────┘
-                            │
-                  ┌─────────▼──────────┐
-                  │ CVAT / Label Studio│ External Tool
-                  └─────────┬──────────┘
-                            │
-                  ┌─────────▼──────────┐
-                  │ import_annotations │ Merges to data/annotations/coco_master.json
-                  └─────────┬──────────┘
-                            │
-                  ┌─────────▼──────────┐
-                  │       split        │ Seeded train/val/test split
-                  └─────────┬──────────┘
-                            │
-                  ┌─────────▼──────────┐
-                  │ convert_to_yolo    │ Generates dataset.yaml & .txt files
-                  └────────────────────┘ COCO cat 1 -> YOLO class 0
+Collect -> Review -> Annotate -> Audit / Export -> YOLO-ready dataset -> ML experiments
+
+scrape/query prompts
+  -> staging batch
+  -> ingest + validate + deduplicate
+  -> Review queue
+  -> approve positive / negative / hard_negative or reject
+  -> failure-mode metadata
+  -> SAM-assisted or GroundingDINO + SAM2 draft COCO annotation
+  -> audit COCO + duplicate checks
+  -> YOLO annotation pool
+  -> YOLO training/evaluation
+  -> future cleanup mapping/tasking layer
 ```
+
+Synthetic data follows a separate path:
+
+```text
+foreground vape cutouts + real empty backgrounds
+  -> synthetic generation
+  -> review generated images
+  -> promote acceptable synthetic samples
+  -> optional mixed real + synthetic YOLO pool
+```
+
+Synthetic samples are not written into the real COCO annotation source of truth.
+
+## Future Cleanup Mapping Layer
+
+The next conceptual layer after model training is detection-to-tasking. This layer is not implemented yet.
+
+Planned outputs:
+
+- point map of detected vape locations
+- heatmap of vape litter density
+- evidence image/crop per detection
+- confidence score and model/version provenance
+- hazard status
+- cleanup status: `uncollected`, `assigned`, `collected`, `verified`
+- task list for cleaners
+- optional route planning later
+
+Companies such as Ellipsis Earth already demonstrate the value of ML/image-based litter mapping for environmental audits and targeted interventions. UAVape is narrower and research-focused: disposable vape litter as hazardous micro-e-waste, with a dataset engine and evaluation workflow designed around that specific object class.
 
 ## Metadata Schema
 

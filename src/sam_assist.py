@@ -273,6 +273,96 @@ def run_sam2_with_box(
     return selected
 
 
+def run_sam2_with_boxes(
+    image_path: str, boxes_xyxy: List[List[float]], settings: Dict[str, Any]
+) -> List[Dict[str, Any]]:
+    """Run SAM 2 for multiple bounding boxes after loading the image/model once."""
+    global _SAM2_LAST_RUN_TIMINGS
+    import torch
+    from PIL import Image
+
+    timings: Dict[str, Any] = {}
+    load_start = time.perf_counter()
+    predictor = load_sam2_predictor(settings)
+    timings.update(get_sam2_load_timing())
+    timings["predictor_ready_seconds"] = time.perf_counter() - load_start
+    image_start = time.perf_counter()
+    image = Image.open(image_path).convert("RGB")
+    img_array = np.array(image)
+    img_w, img_h = image.size
+    timings["image_load_seconds"] = time.perf_counter() - image_start
+
+    set_image_start = time.perf_counter()
+    with torch.inference_mode():
+        predictor.set_image(img_array)
+    timings["set_image_seconds"] = time.perf_counter() - set_image_start
+
+    score_threshold = settings.get("sam_assist", {}).get("score_threshold", 0.5)
+    max_det = settings.get("sam_assist", {}).get("max_detections_per_image", 5)
+    box_results: List[Dict[str, Any]] = []
+    inference_total = 0.0
+
+    for box_index, box_xyxy in enumerate(boxes_xyxy):
+        box = np.array(box_xyxy, dtype=np.float32)
+        inference_start = time.perf_counter()
+        with torch.inference_mode():
+            masks, scores, logits = predictor.predict(
+                box=box,
+                multimask_output=True,
+            )
+        box_inference_seconds = time.perf_counter() - inference_start
+        inference_total += box_inference_seconds
+
+        proposals = []
+        for i in range(len(scores)):
+            score = float(scores[i])
+            if score < score_threshold:
+                continue
+            mask = masks[i]
+            bbox = mask_to_bbox(mask)
+            segmentation = mask_to_polygon(mask)
+            if bbox[2] <= 0 or bbox[3] <= 0:
+                continue
+            proposals.append({
+                "source": "sam2",
+                "backend": "sam2",
+                "status": "proposal",
+                "prompt_type": "box",
+                "box_xyxy": list(box_xyxy),
+                "box_index": box_index,
+                "image_filename": os.path.basename(image_path),
+                "image_width": img_w,
+                "image_height": img_h,
+                "bbox": bbox,
+                "segmentation": segmentation,
+                "score": score,
+                "mask_index": i,
+                "_mask_array": mask,
+            })
+
+        proposals.sort(key=lambda p: p["score"], reverse=True)
+        selected = proposals[:max_det]
+        box_timings = {
+            **timings,
+            "box_inference_seconds": box_inference_seconds,
+            "batch_box_count": len(boxes_xyxy),
+        }
+        for p in selected:
+            p["timings"] = box_timings
+        box_results.append({
+            "box_index": box_index,
+            "box_xyxy": list(box_xyxy),
+            "num_proposals": len(selected),
+            "proposals": selected,
+            "timings": box_timings,
+        })
+
+    timings["inference_seconds"] = inference_total
+    timings["batch_box_count"] = len(boxes_xyxy)
+    _SAM2_LAST_RUN_TIMINGS = timings
+    return box_results
+
+
 # ---------------------------------------------------------------------------
 # Geometry helpers
 # ---------------------------------------------------------------------------
@@ -362,6 +452,7 @@ def run_sam2_subprocess(
     prompt_type: str = "point",
     point_xy: Optional[Tuple[int, int]] = None,
     box_xyxy: Optional[List[float]] = None,
+    boxes_xyxy: Optional[List[List[float]]] = None,
 ) -> Dict[str, Any]:
     """
     Run SAM 2 in the isolated venv via subprocess.
@@ -385,6 +476,8 @@ def run_sam2_subprocess(
         cmd_args["y"] = point_xy[1]
     elif prompt_type == "box" and box_xyxy:
         cmd_args["box"] = box_xyxy
+    elif prompt_type == "boxes" and boxes_xyxy:
+        cmd_args["boxes"] = boxes_xyxy
 
     cmd = [venv_python, script, json.dumps(cmd_args)]
 

@@ -1,0 +1,22 @@
+experiment_name: transfer_uavvaste_to_uavape
+description: Fine-tune from UAVVaste-trained weights to UAVape vape detection.
+
+stages:
+  - name: pretrain_or_finetune_on_uavvaste
+    config: experiments/ml/configs/uavvaste_yolo11n.yaml
+  - name: finetune_on_uavape
+    config: experiments/ml/configs/uavape_yolo11n.yaml
+
+transfer_hypothesis:
+  helpful_for:
+    - aerial viewpoint
+    - small litter object scale
+    - outdoor clutter
+  may_not_help_for:
+    - vape-specific shape and taxonomy
+    - hard negatives that resemble vape litter
+    - UAVape failure-mode coverage
+
+notes:
+  - Do not blindly merge UAVVaste annotations with UAVape.
+  - Preserve dataset provenance in all comparison reports.

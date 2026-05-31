@@ -4,11 +4,36 @@ This is the live tracking document for current implementation state, decisions, 
 
 ## Current Project State
 
-UAVape is a semi-automated dataset construction pipeline for disposable vape litter detection. The core pipeline remains Python-first:
+UAVape is upstream perception and decision-support infrastructure for hazardous disposable vape litter detection. It is not a physical cleaning robot.
+
+The coded system is currently a semi-automated dataset construction engine for disposable vape litter detection. The core dataset pipeline remains Python-first:
 
 `scrape / ingest images -> deduplicate / audit -> curate approve/reject -> add failure-mode metadata -> SAM-assisted annotation -> COCO master annotations -> dataset audit/report -> YOLO export -> later YOLO training/evaluation`
 
-Current focus is dataset construction and annotation tooling, not YOLO training, geotagging, cleanup mapping, user accounts, deployment, or unrelated product features.
+The full project scope has three layers:
+
+1. Build a vape-specific dataset engine
+   - scrape/collect images
+   - curate positives, negatives, and hard negatives
+   - add failure-mode metadata
+   - create SAM-assisted COCO annotations
+   - export YOLO-ready data
+
+2. Train/evaluate object detectors
+   - YOLO11n/s baselines
+   - precision, recall, F1, mAP@50, and mAP@50:95
+   - false-positive and false-negative analysis
+   - failure-mode breakdowns by metadata
+   - optional transfer learning from UAVVaste/SODA after dataset inspection
+
+3. Convert detections into operational cleanup intelligence
+   - object detections become map points
+   - repeated detections can be consolidated
+   - map points can create vape-litter heatmaps
+   - cleanup teams can prioritise routes or interventions
+   - future robots could consume the same map/task outputs
+
+Current coded focus is the dataset engine and ML scaffold. YOLO training/evaluation is being prepared under `experiments/ml/`. Cleanup mapping/tasking is documented as a future layer and is not implemented yet.
 
 Current approximate dataset state:
 
@@ -124,6 +149,33 @@ UI/product polish added:
 - Home / Pipeline overview explains the abstract and detailed dataset construction workflow
 - Audit / Export includes report-only duplicate image audit through `scripts/check_duplicates.py`
 
+## Completed AI Draft Proposal Workflow: GroundingDINO + SAM2
+
+GroundingDINO + SAM2 draft proposals are now integrated into the Annotate workflow as a human-reviewed annotation accelerator. The full operational note lives in [docs/AI_DRAFT_PROPOSALS.md](docs/AI_DRAFT_PROPOSALS.md).
+
+Current behavior:
+
+- GroundingDINO runs only on curated positive images.
+- Positive prompt is currently `vape`.
+- DINO proposes raw candidate boxes.
+- SAM2 converts above-threshold DINO boxes into draft masks.
+- Raw DINO boxes are shown separately from SAM2 draft masks in the UI.
+- Pink/grey overlays are raw DINO boxes; blue overlays are SAM2 drafts.
+- COCO is not changed when proposals are generated.
+- COCO is changed only when the user manually accepts a positive-image draft.
+- Clear all drafts rejects proposal records for the selected image without changing COCO.
+- Hard negatives and clean negatives stay unannotated for YOLO false-positive learning and later evaluation.
+
+Current `config/settings.yaml` values:
+
+- `ai_proposals.positive_prompts`: `["vape"]`
+- `ai_proposals.min_score`: `0.15`
+- `ai_proposals.box_threshold`: `0.10`
+- `ai_proposals.text_threshold`: `0.10`
+- `ai_proposals.max_boxes_per_image`: `0`, meaning no limit
+
+Known operational note: after changing `config/settings.yaml`, restart the FastAPI backend. If DINO behavior appears stale, check `/api/ai-proposals/config` and confirm it reports the expected threshold values.
+
 ## Current Run Commands
 
 Python setup:
@@ -214,6 +266,40 @@ The smoke test uses the current YOLO annotation pool, creates a deterministic ti
 
 Do not commit smoke-test weights, `runs/`, `data/yolo_export/`, or prediction outputs.
 
+### Future Detection-to-Tasking Layer
+
+After detector training/evaluation, UAVape can add a detection-to-tasking or cleanup-mapping layer. This is future scope only and should not be mixed into the current dataset engine implementation.
+
+Purpose:
+
+- convert vape detections into operational map/task outputs
+- support targeted cleanup and environmental monitoring
+- provide evidence that connects each map point back to a detection crop/image
+- allow human teams or future robots to act on prioritised cleanup tasks
+
+Likely data outputs:
+
+- point map of detected vape locations
+- heatmap of vape litter density
+- evidence image/crop per detection
+- confidence score
+- model/version provenance
+- hazard status
+- cleanup status: `uncollected`, `assigned`, `collected`, `verified`
+- task list for cleaners
+- optional route planning later
+
+Stakeholders:
+
+- councils and local authorities
+- facilities teams
+- cleaning contractors
+- campus/venue operations teams
+- environmental monitoring companies
+- future robotic cleanup systems
+
+Companies such as Ellipsis Earth already show the value of ML/image-based litter mapping for environmental audits and targeted interventions. UAVape is focused more narrowly on disposable vape litter as hazardous micro-e-waste, with a dataset and evaluation pipeline built specifically for that object class.
+
 ### YOLO Export Pool And Later Split State
 
 Current React/FastAPI export uses `scripts/export_coco_to_yolo_pool.py` to create one unsplit YOLO-ready annotation pool from accepted COCO annotations:
@@ -276,6 +362,7 @@ Deferred until later:
 - Background scraper jobs/progress streaming
 - Saving edited query lists back to config
 - YOLO training/evaluation
+- Detection-to-tasking / cleanup-mapping layer
 - Cloud deployment, user accounts, permissions, or general annotation SaaS features
 
 ## Safety Constraints

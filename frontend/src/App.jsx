@@ -1,19 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Database, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, Database, Loader2, Power } from 'lucide-react';
 import { api } from './api/client.js';
 import ImageList from './components/ImageList.jsx';
 import ImageCanvas from './components/ImageCanvas.jsx';
 import AnnotationPanel from './components/AnnotationPanel.jsx';
 import MetadataPanel from './components/MetadataPanel.jsx';
 import CoverageDashboard from './components/CoverageDashboard.jsx';
-import BatchMetadataPanel from './components/BatchMetadataPanel.jsx';
-import BatchConfirmPanel from './components/BatchConfirmPanel.jsx';
-import BatchWorkspace from './components/BatchWorkspace.jsx';
 import EmptyWorkspace from './components/EmptyWorkspace.jsx';
 import CurationPanel from './components/CurationPanel.jsx';
 import AuditExportPanel from './components/AuditExportPanel.jsx';
 import ImageCollectionPanel from './components/ImageCollectionPanel.jsx';
 import PipelineOverview from './components/PipelineOverview.jsx';
+import AiProposalPanel from './components/AiProposalPanel.jsx';
 
 const EMPTY_IMAGES = { all: [], annotated: [], unannotated: [], counts: {} };
 
@@ -52,13 +50,23 @@ export default function App() {
   const [annotations, setAnnotations] = useState([]);
   const [metadata, setMetadata] = useState(null);
   const [metadataOptions, setMetadataOptions] = useState({});
+  const [metadataSuggestion, setMetadataSuggestion] = useState(null);
   const [coverage, setCoverage] = useState(null);
   const [exportAvailability, setExportAvailability] = useState(null);
   const [scriptResults, setScriptResults] = useState({});
   const [runningScript, setRunningScript] = useState(null);
   const [collectionConfig, setCollectionConfig] = useState(null);
   const [collectionLastRun, setCollectionLastRun] = useState(null);
+  const [syntheticStatus, setSyntheticStatus] = useState(null);
+  const [syntheticCleanupPreview, setSyntheticCleanupPreview] = useState(null);
+  const [syntheticTransformPreview, setSyntheticTransformPreview] = useState(null);
   const [querySuggestions, setQuerySuggestions] = useState(null);
+  const [aiProposalConfig, setAiProposalConfig] = useState(null);
+  const [aiProposalQueue, setAiProposalQueue] = useState(null);
+  const [aiPromptPlan, setAiPromptPlan] = useState(null);
+  const [aiLastGenerateResult, setAiLastGenerateResult] = useState(null);
+  const [modelSession, setModelSession] = useState(null);
+  const [showDinoBoxes, setShowDinoBoxes] = useState(false);
   const [point, setPoint] = useState(null);
   const [proposal, setProposal] = useState(null);
   const [proposalId, setProposalId] = useState(null);
@@ -69,10 +77,9 @@ export default function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [filterText, setFilterText] = useState('');
-  const [selectedBatch, setSelectedBatch] = useState(new Set());
-  const [pendingBatch, setPendingBatch] = useState(null);
   const [autoAdvanceAfterAccept, setAutoAdvanceAfterAccept] = useState(false);
   const [showPostAcceptActions, setShowPostAcceptActions] = useState(false);
+  const queuedMetadataImages = useRef(new Set());
 
   const filteredImages = useMemo(() => {
     const query = filterText.trim().toLowerCase();
@@ -128,28 +135,57 @@ export default function App() {
   }
 
   async function refreshCollectionStatus() {
-    const [configData, lastRunData] = await Promise.all([
+    const [configData, lastRunData, syntheticData] = await Promise.all([
       api.collectionConfig(),
       api.collectionLastRun(),
+      api.syntheticStatus().catch(() => null),
     ]);
     setCollectionConfig(configData);
     setCollectionLastRun(lastRunData?.ok === false ? null : lastRunData);
-    return { configData, lastRunData };
+    setSyntheticStatus(syntheticData);
+    return { configData, lastRunData, syntheticData };
+  }
+
+  const refreshSyntheticCleanupPreview = useCallback(async (payload = {}) => {
+    try {
+      const data = await api.syntheticCleanupPreview(payload);
+      setSyntheticCleanupPreview(data);
+      return data;
+    } catch (err) {
+      setError(err.message);
+      return null;
+    }
+  }, []);
+
+  async function refreshAiProposalStatus(filename = selectedImage?.filename) {
+    const [configData, queueData, promptData, sessionData] = await Promise.all([
+      api.aiProposalConfig(),
+      api.aiProposalQueue({ limit: 200 }),
+      filename ? api.aiProposalPrompts(filename).catch(() => null) : Promise.resolve(null),
+      api.modelSessionStatus().catch(() => null),
+    ]);
+    setAiProposalConfig(configData);
+    setAiProposalQueue(queueData);
+    setAiPromptPlan(promptData);
+    setModelSession(sessionData);
+    return { configData, queueData, promptData, sessionData };
   }
 
   async function loadSelected(filename) {
     if (!filename) return;
-    const [annData, metaData] = await Promise.all([
+    const [annData, metaData, suggestionData] = await Promise.all([
       api.annotations(filename),
       api.metadata(filename).catch(() => ({ metadata: null })),
+      api.metadataSuggestion(filename).catch(() => null),
     ]);
     setAnnotations(annData.annotations || []);
     setMetadata(metaData.metadata);
     setMetadataOptions(metaData.options || {});
+    setMetadataSuggestion(suggestionData);
   }
 
   useEffect(() => {
-    Promise.all([refreshPools(false), refreshReviewImages(false), refreshExportStatus(), refreshCollectionStatus()]).catch((err) => setError(err.message));
+    Promise.all([refreshPools(false), refreshReviewImages(false), refreshExportStatus(), refreshCollectionStatus(), refreshAiProposalStatus(null)]).catch((err) => setError(err.message));
   }, []);
 
   useEffect(() => {
@@ -160,58 +196,231 @@ export default function App() {
     setSelectedAnnotationId(null);
     setReplaceMode(false);
     setShowPostAcceptActions(false);
+    setMetadataSuggestion(null);
     loadSelected(selectedImage.filename).catch((err) => setError(err.message));
+    refreshAiProposalStatus(selectedImage.filename).catch(() => {});
   }, [selectedImage?.filename]);
 
   useEffect(() => {
-    const selected = images.all.filter((image) => selectedBatch.has(image.filename));
-    if (selected.length === 0) {
-      setSelectedImage(null);
-      setAnnotations([]);
-      setMetadata(null);
-      clearPrompt();
-      setSelectedAnnotationId(null);
-      setReplaceMode(false);
-      return;
-    }
-    if (selected.length === 1) {
-      setSelectedImage(selected[0]);
-      return;
-    }
-    clearPrompt();
-    setSelectedAnnotationId(null);
-    setReplaceMode(false);
-  }, [images.all, selectedBatch]);
+    if (!selectedImage || !metadataSuggestion || !['queued', 'running'].includes(metadataSuggestion.status)) return undefined;
+    const filename = selectedImage.filename;
+    const timer = window.setInterval(() => {
+      api.metadataSuggestion(filename)
+        .then(setMetadataSuggestion)
+        .catch(() => {});
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [metadataSuggestion?.status, selectedImage?.filename]);
 
   const selectedAnnotation = useMemo(
     () => annotations.find((ann) => ann.id === selectedAnnotationId),
     [annotations, selectedAnnotationId],
   );
 
-  const selectedBatchImages = useMemo(
-    () => images.all.filter((image) => selectedBatch.has(image.filename)),
-    [images.all, selectedBatch],
+  const selectedAiDrafts = useMemo(
+    () => selectedImage
+      ? (aiProposalQueue?.proposals || []).filter((draft) => (
+        draft.filename === selectedImage.filename
+        && ['draft', 'needs_review', 'refined'].includes(draft.status)
+      ))
+      : [],
+    [aiProposalQueue, selectedImage],
   );
 
-  const batchPreviewImages = useMemo(() => {
-    if (!pendingBatch) return [];
-    return pendingBatch.scope === 'filtered' ? filteredImages.all : selectedBatchImages;
-  }, [filteredImages.all, pendingBatch, selectedBatchImages]);
-  const mode = selectedBatch.size >= 2 ? 'batch' : (selectedBatch.size === 1 && selectedImage ? 'single' : 'empty');
+  const selectedDinoBoxes = useMemo(() => {
+    if (!selectedImage) return [];
+    const lastResult = (aiLastGenerateResult?.grounding_results || [])
+      .find((result) => result.filename === selectedImage.filename);
+    if (lastResult?.raw_candidates?.length) return lastResult.raw_candidates;
+    if (lastResult?.candidates?.length) return lastResult.candidates;
+    return selectedAiDrafts
+      .map((draft) => draft.grounding)
+      .filter(Boolean);
+  }, [aiLastGenerateResult, selectedAiDrafts, selectedImage]);
 
-  async function runSam() {
-    if (!selectedImage || !point) return;
+  const mode = selectedImage ? 'single' : 'empty';
+  const activeMode = modelSession?.active_mode && modelSession.active_mode !== 'off' ? modelSession.active_mode : 'off';
+  const sam2ModeActive = activeMode === 'sam2';
+  const aiModeActive = activeMode === 'grounded_sam2';
+  const sessionActive = activeMode !== 'off';
+
+  function maybeQueueMetadataSuggestion(filename = selectedImage?.filename) {
+    if (!filename || queuedMetadataImages.current.has(filename)) return Promise.resolve(null);
+    queuedMetadataImages.current.add(filename);
+    return api.queueMetadataSuggestion(filename)
+      .then((result) => {
+        if (filename === selectedImage?.filename) {
+          setMetadataSuggestion(result);
+        }
+        return result;
+      })
+      .catch((err) => {
+        queuedMetadataImages.current.delete(filename);
+        throw err;
+      });
+  }
+
+  useEffect(() => {
+    if (!selectedImage || view !== 'annotation' || !sessionActive) return;
+    if (metadataSuggestion && ['queued', 'running', 'suggested', 'failed'].includes(metadataSuggestion.status)) {
+      queuedMetadataImages.current.add(selectedImage.filename);
+      return;
+    }
+    maybeQueueMetadataSuggestion(selectedImage.filename).catch(() => {});
+  }, [metadataSuggestion?.status, selectedImage?.filename, sessionActive, view]);
+
+  async function startAnnotationSession(nextMode) {
+    setBusy(true);
+    setError('');
+    setNotice(nextMode === 'sam2' ? 'Starting SAM2 mode...' : 'Starting DINO + SAM2 mode...');
+    try {
+      const result = await api.startModelSession(nextMode);
+      setModelSession(result);
+      await refreshAiProposalStatus(selectedImage?.filename);
+      await maybeQueueMetadataSuggestion(selectedImage?.filename).catch(() => {});
+      setNotice(nextMode === 'sam2'
+        ? 'SAM2 mode is warm. Point prompts should now skip model cold start.'
+        : 'DINO + SAM2 mode is warm. DINO and SAM2 are preloaded for this annotation session.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function endAnnotationSession() {
+    setBusy(true);
+    setError('');
+    setNotice('Ending model session...');
+    try {
+      const result = await api.endModelSession();
+      setModelSession(result);
+      setNotice('Model session ended.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runSam(nextPoint = point) {
+    if (!selectedImage || !nextPoint) return;
     setBusy(true);
     setError('');
     try {
       const data = await api.propose({
         filename: selectedImage.filename,
         prompt_type: 'point',
-        point,
+        point: nextPoint,
       });
       setProposal(data.proposal);
       setProposalId(data.proposal_id);
       setShowPostAcceptActions(false);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function generateAiDrafts() {
+    if (!selectedImage) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.generateAiProposals({
+        filenames: [selectedImage.filename],
+        prompts: aiPromptPlan?.prompts || undefined,
+        limit: 1,
+      });
+      setAiLastGenerateResult(result);
+      await refreshAiProposalStatus(selectedImage.filename);
+      const count = result.generated ?? 0;
+      setShowDinoBoxes(true);
+      setNotice(result.message || `Generated ${count} draft proposal(s). Raw DINO boxes and SAM2 draft masks are shown separately on the image.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function acceptAiDraft(proposalId) {
+    if (!selectedImage || !proposalId) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await api.acceptAiProposal(proposalId);
+      await Promise.all([
+        loadSelected(selectedImage.filename),
+        refreshPools(true),
+        refreshAiProposalStatus(selectedImage.filename),
+      ]);
+      setNotice('AI draft accepted into COCO review annotations.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function acceptAllAiDrafts() {
+    if (!selectedImage || selectedAiDrafts.length === 0) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await Promise.all(selectedAiDrafts.map((draft) => api.acceptAiProposal(draft.proposal_id)));
+      const [, refreshResult] = await Promise.all([
+        loadSelected(selectedImage.filename),
+        refreshPools(true),
+        refreshAiProposalStatus(selectedImage.filename),
+      ]);
+      const nextImage = findNextUnannotated(refreshResult.imageData, selectedImage.filename);
+      if (nextImage) {
+        setSelectedImage(nextImage);
+        setAiLastGenerateResult(null);
+        setShowDinoBoxes(false);
+        setNotice(`Accepted ${selectedAiDrafts.length} AI draft label(s). Advanced to ${nextImage.filename}.`);
+      } else {
+        setNotice(`Accepted ${selectedAiDrafts.length} AI draft label(s). No unannotated images left.`);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rejectAiDraft(proposalId) {
+    if (!proposalId) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await api.rejectAiProposal(proposalId, 'user_rejected');
+      await refreshAiProposalStatus(selectedImage?.filename);
+      setNotice('AI draft rejected. COCO was not changed.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rejectAllAiDrafts(proposalIds) {
+    if (!selectedImage || !proposalIds?.length) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await Promise.all(proposalIds.map((id) => api.rejectAiProposal(id, 'user_cleared_image_drafts')));
+      setAiLastGenerateResult(null);
+      setShowDinoBoxes(false);
+      await refreshAiProposalStatus(selectedImage.filename);
+      setNotice(`Cleared ${proposalIds.length} AI draft proposal(s) for this image. COCO was not changed.`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -232,7 +441,7 @@ export default function App() {
       clearPrompt();
       const nextImage = findNextUnannotated(refreshResult.imageData, selectedImage.filename);
       if (autoAdvanceAfterAccept && nextImage) {
-        setSelectedBatch(new Set([nextImage.filename]));
+        setSelectedImage(nextImage);
         setNotice(`Accepted annotation appended. Advanced to ${nextImage.filename}.`);
         setShowPostAcceptActions(false);
       } else {
@@ -288,36 +497,13 @@ export default function App() {
     try {
       const data = await api.updateMetadata(selectedImage.filename, updates);
       setMetadata(data.metadata);
+      const suggestionData = await api.metadataSuggestion(selectedImage.filename).catch(() => null);
+      setMetadataSuggestion(suggestionData);
       const coverageData = await api.metadataCoverage();
       setCoverage(coverageData);
-      setNotice('Metadata saved.');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function applyBatchMetadata() {
-    if (!pendingBatch) return;
-    const filenames = batchPreviewImages.map((image) => image.filename);
-    if (filenames.length === 0) return;
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const result = await api.updateMetadataBatch({
-        filenames,
-        updates: pendingBatch.updates,
-        overwrite: pendingBatch.overwrite,
-      });
-      if (selectedImage) {
-        await loadSelected(selectedImage.filename);
-      }
-      const coverageData = await api.metadataCoverage();
-      setCoverage(coverageData);
-      setNotice(`Batch metadata updated ${result.updated_count} image(s); skipped ${result.skipped_count}.`);
-      setPendingBatch(null);
+      setNotice(data.metadata_review_rows_logged
+        ? `Metadata saved. Logged ${data.metadata_review_rows_logged} AI-vs-human review row(s).`
+        : 'Metadata saved.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -359,6 +545,7 @@ export default function App() {
       annotation_audit: api.runAnnotationAudit,
       duplicate_audit: api.runDuplicateAudit,
       yolo_export: api.runYoloExport,
+      mixed_yolo_export: api.runMixedYoloExport,
       manifest: api.runManifestExport,
       dataset_report: api.runDatasetReport,
     };
@@ -409,6 +596,126 @@ export default function App() {
     }
   }
 
+  async function runSyntheticGeneration(payload) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.generateSynthetic(payload);
+      const statusData = await api.syntheticStatus();
+      setSyntheticStatus(statusData);
+      setNotice(`Generated ${result.generated || 0} synthetic image(s). They are separate from curated real data.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function previewSyntheticTransforms(payload) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.syntheticTransformPreview(payload);
+      setSyntheticTransformPreview(result);
+      setNotice(`Prepared ${result.items?.length || 0} transform preview(s). These are temporary and were not added to the dataset.`);
+      return result;
+    } catch (err) {
+      setError(err.message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setSyntheticDecision(action, filenameOrFilenames) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      let result;
+      if (action === 'promote') {
+        result = await api.promoteSyntheticImage(filenameOrFilenames);
+        setNotice(`Promoted ${filenameOrFilenames} into the synthetic YOLO pool.`);
+      } else if (action === 'reject') {
+        result = await api.rejectSyntheticImage(filenameOrFilenames);
+        setNotice(`Rejected ${filenameOrFilenames} from synthetic promotion.`);
+      } else if (action === 'reset') {
+        result = await api.resetSyntheticImageDecision(filenameOrFilenames);
+        setNotice(`Reset synthetic review decision for ${filenameOrFilenames}.`);
+      } else if (action === 'promote_visible') {
+        result = await api.promoteVisibleSyntheticImages(filenameOrFilenames);
+        setNotice(`Promoted ${result.promoted || 0} visible synthetic image(s).`);
+      }
+      const statusData = await api.syntheticStatus();
+      setSyntheticStatus(statusData);
+      return result;
+    } catch (err) {
+      setError(err.message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cleanSyntheticCutouts(payload) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await api.cleanSyntheticCutouts(payload);
+      const [statusData] = await Promise.all([
+        api.syntheticStatus(),
+        refreshSyntheticCleanupPreview(payload),
+      ]);
+      setSyntheticStatus(statusData);
+      setNotice(`Cleaned ${result.cleaned || 0} flagged cutout(s). Future synthetic runs will prefer cleaned copies when available.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cleanSyntheticCutout(filename, payload) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await api.cleanSyntheticCutout(filename, payload);
+      const [statusData] = await Promise.all([
+        api.syntheticStatus(),
+        refreshSyntheticCleanupPreview(payload),
+      ]);
+      setSyntheticStatus(statusData);
+      setNotice(`Cleaned copy saved for ${filename}. Original file was not changed.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetSyntheticCutout(filename, payload) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await api.resetSyntheticCutout(filename);
+      const [statusData] = await Promise.all([
+        api.syntheticStatus(),
+        refreshSyntheticCleanupPreview(payload),
+      ]);
+      setSyntheticStatus(statusData);
+      setNotice(`Removed cleaned copy for ${filename}. Synthetic generation will use the original.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function forceIngestDuplicate(detail) {
     setBusy(true);
     setError('');
@@ -429,25 +736,8 @@ export default function App() {
     }
   }
 
-  function toggleBatch(filename) {
-    setSelectedBatch((current) => {
-      const next = new Set(current);
-      if (next.has(filename)) next.delete(filename);
-      else next.add(filename);
-      return next;
-    });
-  }
-
   function selectSingleImage(image) {
-    setSelectedBatch(new Set([image.filename]));
-  }
-
-  function selectVisibleImages() {
-    setSelectedBatch((current) => {
-      const next = new Set(current);
-      filteredImages.all.forEach((image) => next.add(image.filename));
-      return next;
-    });
+    setSelectedImage(image);
   }
 
   function clearPrompt() {
@@ -455,11 +745,6 @@ export default function App() {
     setProposal(null);
     setProposalId(null);
     setShowPostAcceptActions(false);
-  }
-
-  function clearBatchSelection() {
-    setSelectedBatch(new Set());
-    setPendingBatch(null);
   }
 
   function findNextUnannotated(imageData = images, currentFilename = selectedImage?.filename) {
@@ -474,7 +759,7 @@ export default function App() {
       setNotice('No unannotated images available.');
       return;
     }
-    setSelectedBatch(new Set([nextImage.filename]));
+    setSelectedImage(nextImage);
     setShowPostAcceptActions(false);
     setNotice(`Selected next unannotated image: ${nextImage.filename}.`);
   }
@@ -525,23 +810,11 @@ export default function App() {
           <ImageList
             images={filteredImages}
             selectedFilename={mode === 'single' ? selectedImage?.filename : null}
-            selectedBatch={selectedBatch}
             filterText={filterText}
             onFilter={setFilterText}
             onSelect={selectSingleImage}
-            onToggleBatch={toggleBatch}
-            onSelectVisible={selectVisibleImages}
-            onClearBatch={clearBatchSelection}
           />
           <section className="workspace">
-            <StatusSummary title="Annotate Status">
-              <MiniMetric label="Curated positives" value={datasetState?.annotation?.curated_positive_count ?? images.counts.all ?? 0} />
-              <MiniMetric label="Annotated positives" value={datasetState?.annotation?.annotated_positive_images ?? images.counts.annotated ?? 0} />
-              <MiniMetric label="Unannotated positives" value={datasetState?.annotation?.unannotated_positive_images ?? images.counts.unannotated ?? 0} />
-              <MiniMetric label="Selected image annotations" value={annotations.length || 0} />
-              <MiniMetric label="Total COCO annotations" value={datasetState?.annotation?.total_coco_annotations ?? images.counts.coco_annotations ?? status?.coco_annotations ?? 0} />
-            </StatusSummary>
-            <p className="helper-note">Annotated positive = curated positive image with at least one accepted COCO annotation. Unannotated positive = curated positive image with zero accepted COCO annotations.</p>
             {mode === 'empty' ? <EmptyWorkspace /> : null}
             {mode === 'single' ? (
               <>
@@ -553,43 +826,97 @@ export default function App() {
                     </p>
                   </div>
                 </div>
-                <div className="annotation-progress">
-                  <div><span>Curated positives</span><strong>{images.counts.all || 0}</strong></div>
-                  <div><span>Annotated</span><strong>{images.counts.annotated || 0}</strong></div>
-                  <div><span>Unannotated</span><strong>{images.counts.unannotated || 0}</strong></div>
-                  <div><span>Selected annotations</span><strong>{annotations.length}</strong></div>
-                  <div><span>Total vape annotations</span><strong>{datasetState?.annotation?.total_coco_annotations ?? images.counts.coco_annotations ?? status?.coco_annotations ?? 0}</strong></div>
-                </div>
                 <ImageCanvas
                   image={selectedImage}
                   imageSize={imageSize}
                   onImageSize={setImageSize}
                   annotations={annotations}
+                  aiDrafts={selectedAiDrafts}
+                  dinoBoxes={selectedDinoBoxes}
+                  showDinoBoxes={showDinoBoxes}
                   proposal={proposal}
                   point={point}
                   selectedAnnotationId={selectedAnnotationId}
+                  onRejectAiDraft={rejectAiDraft}
                   onClickPoint={(nextPoint) => {
+                    if (busy || !sam2ModeActive || !status?.sam2?.available) return;
                     setPoint(nextPoint);
                     setProposal(null);
                     setProposalId(null);
                     setShowPostAcceptActions(false);
+                    runSam(nextPoint);
+                  }}
+                  aiDraftEditingEnabled={aiModeActive && !busy}
+                  onMoveAiDraft={async (proposalId, boxXyxy) => {
+                    if (!aiModeActive || !proposalId) return;
+                    setBusy(true);
+                    setError('');
+                    setNotice('Adjusting AI draft box and rerunning SAM2...');
+                    try {
+                      await api.adjustAiProposalBox(proposalId, boxXyxy);
+                      await refreshAiProposalStatus(selectedImage?.filename);
+                      setNotice('AI draft box adjusted. Review the updated mask before accepting.');
+                    } catch (err) {
+                      setError(err.message);
+                    } finally {
+                      setBusy(false);
+                    }
                   }}
                 />
-                <MetadataPanel metadata={metadata} options={metadataOptions} busy={busy} onSave={saveMetadata} />
+                <MetadataPanel
+                  metadata={metadata}
+                  options={metadataOptions}
+                  suggestionStatus={metadataSuggestion}
+                  busy={busy}
+                  onSave={saveMetadata}
+                  onRefreshSuggestion={() => selectedImage ? api.metadataSuggestion(selectedImage.filename).then(setMetadataSuggestion) : Promise.resolve()}
+                onRegenerateSuggestion={() => selectedImage ? api.queueMetadataSuggestion(selectedImage.filename, true).then(setMetadataSuggestion) : Promise.resolve()}
+                />
               </>
             ) : null}
-            {mode === 'batch' ? <BatchWorkspace images={selectedBatchImages} /> : null}
             <CoverageDashboard coverage={coverage} />
           </section>
           <aside className="panel">
             {mode === 'empty' ? (
               <section>
                 <h2>Controls</h2>
-                <p className="muted">Select one image for annotation, or select multiple checkboxes for batch metadata.</p>
+                <p className="muted">Select one image to annotate and review metadata.</p>
               </section>
             ) : null}
             {mode === 'single' ? (
-              <AnnotationPanel
+              <section className="model-session-panel tool-panel session-control-panel">
+                <div className="tool-panel-heading">
+                  <span className="tool-step"><Power size={16} /></span>
+                  <div>
+                    <h2>Session</h2>
+                    <p>Choose one active annotation mode.</p>
+                  </div>
+                </div>
+                <div className={sessionActive ? 'ai-status ok' : 'ai-status warn'}>
+                  <strong>{sessionActive ? `${aiModeActive ? 'AI mode' : 'SAM2 mode'} active` : 'No mode active'}</strong>
+                  <span>
+                    SAM2 {modelSession?.sam2?.running ? 'loaded' : 'cold'}
+                    {' | '}
+                    DINO {modelSession?.groundingdino?.running ? 'loaded' : 'cold'}
+                  </span>
+                </div>
+                <div className="session-actions">
+                  <button className="primary" disabled={busy || sessionActive} onClick={() => startAnnotationSession('sam2')}>Go into SAM2 mode</button>
+                  <button className="primary" disabled={busy || sessionActive} onClick={() => startAnnotationSession('grounded_sam2')}>Go into AI mode</button>
+                  <button className="secondary danger-soft" disabled={busy || !sessionActive} onClick={endAnnotationSession}>End session</button>
+                </div>
+              </section>
+            ) : null}
+            {mode === 'single' && sam2ModeActive ? (
+              <div className={sam2ModeActive ? 'tool-panel active-tool' : 'tool-panel'}>
+                <div className="tool-panel-heading">
+                  <span className="tool-step">2</span>
+                  <div>
+                    <h2>SAM2</h2>
+                    <p>Click-to-mask manual proposals.</p>
+                  </div>
+                </div>
+                <AnnotationPanel
                 image={selectedImage}
                 annotations={annotations}
                 point={point}
@@ -597,8 +924,7 @@ export default function App() {
                 selectedAnnotationId={selectedAnnotationId}
                 replaceMode={replaceMode}
                 samAvailable={Boolean(status?.sam2?.available)}
-                busy={busy}
-                onRunSam={runSam}
+                busy={busy || !sam2ModeActive}
                 onAccept={acceptProposal}
                 onClear={() => {
                   clearPrompt();
@@ -621,17 +947,34 @@ export default function App() {
                 }}
                 onNextUnannotated={goToNextUnannotated}
               />
+              </div>
             ) : null}
-            {mode === 'batch' ? (
-              <BatchMetadataPanel
-                options={metadataOptions}
-                selectedCount={selectedBatch.size}
-                filteredCount={filteredImages.all.length}
-                selectedPreviewImages={selectedBatchImages}
-                filteredPreviewImages={filteredImages.all}
-                busy={busy}
-                onConfirm={setPendingBatch}
+            {mode === 'single' && aiModeActive ? (
+              <div className={aiModeActive ? 'tool-panel active-tool' : 'tool-panel'}>
+                <div className="tool-panel-heading">
+                  <span className="tool-step">3</span>
+                  <div>
+                    <h2>AI Mode</h2>
+                    <p>DINO boxes plus SAM2 draft masks.</p>
+                  </div>
+                </div>
+                <AiProposalPanel
+                image={selectedImage}
+                config={aiProposalConfig}
+                queue={aiProposalQueue}
+                promptPlan={aiPromptPlan}
+                lastGenerateResult={aiLastGenerateResult}
+                showDinoBoxes={showDinoBoxes}
+                onToggleDinoBoxes={setShowDinoBoxes}
+                busy={busy || !aiModeActive}
+                onGenerate={generateAiDrafts}
+                onRefresh={() => refreshAiProposalStatus(selectedImage?.filename)}
+                onAccept={acceptAiDraft}
+                onAcceptAll={acceptAllAiDrafts}
+                onReject={rejectAiDraft}
+                onRejectAll={rejectAllAiDrafts}
               />
+              </div>
             ) : null}
           </aside>
         </main>
@@ -699,23 +1042,27 @@ export default function App() {
             <ImageCollectionPanel
               config={collectionConfig}
               lastRun={collectionLastRun}
+              synthetic={syntheticStatus}
               state={datasetState}
               busy={busy}
               suggestions={querySuggestions}
               onSuggest={getQuerySuggestions}
               onRun={runCollection}
+              onGenerateSynthetic={runSyntheticGeneration}
+              onPreviewSyntheticTransforms={previewSyntheticTransforms}
+              syntheticTransformPreview={syntheticTransformPreview}
+              onSyntheticDecision={setSyntheticDecision}
+              onCleanSyntheticCutouts={cleanSyntheticCutouts}
+              onCleanSyntheticCutout={cleanSyntheticCutout}
+              onResetSyntheticCutout={resetSyntheticCutout}
+              onPreviewSyntheticCleanup={refreshSyntheticCleanupPreview}
+              syntheticCleanupPreview={syntheticCleanupPreview}
+              onRefreshSynthetic={() => api.syntheticStatus().then(setSyntheticStatus)}
               onForceIngest={forceIngestDuplicate}
             />
           </section>
         </main>
       ) : null}
-      <BatchConfirmPanel
-        pending={pendingBatch}
-        images={batchPreviewImages}
-        busy={busy}
-        onCancel={() => setPendingBatch(null)}
-        onApply={applyBatchMetadata}
-      />
     </div>
   );
 }

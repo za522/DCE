@@ -37,6 +37,13 @@ SCRIPT_COMMANDS: dict[str, dict[str, Any]] = {
         "timeout": 180,
         "warning": "Split-based YOLO export is deferred. This creates an unsplit YOLO-ready annotation pool.",
     },
+    "mixed_yolo_export": {
+        "label": "Real + synthetic YOLO pool export",
+        "script": "export_mixed_yolo_pool.py",
+        "command": lambda: [*_python3_command(), "scripts/export_mixed_yolo_pool.py"],
+        "timeout": 180,
+        "warning": "Builds a separate mixed YOLO pool from the real export and promoted synthetic images. COCO is not modified.",
+    },
     "duplicate_audit": {
         "label": "Duplicate image audit",
         "script": "check_duplicates.py",
