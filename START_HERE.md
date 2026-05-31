@@ -9,13 +9,14 @@ This repository is meant to share the **code, methodology, configuration, and do
 For a new collaborator or a coding assistant, read these first:
 
 1. `README.md` - project purpose, current app workflow, setup.
-2. `PROJECT_STATUS.md` - current implementation state and active caveats.
-3. `docs/DOC_INDEX.md` - map of the documentation.
-4. `docs/UI_PRODUCT_SPEC.md` - app workflow and intended UX.
-5. `docs/AI_DRAFT_PROPOSALS.md` - GroundingDINO + SAM2 draft annotation workflow.
-6. `docs/SYNTHETIC_DATA_METHOD_AND_VALIDATION.md` - synthetic data method, risks, and rationale.
-7. `docs/DETECTION_METHODOLOGY_FLOW.md` - ML detection methodology and experiment plan.
-8. `experiments/ml/README.md` - training/evaluation scripts and experiment layout.
+2. `DATASET_ACCESS.md` - dataset bundle link and restore instructions.
+3. `PROJECT_STATUS.md` - current implementation state and active caveats.
+4. `docs/DOC_INDEX.md` - map of the documentation.
+5. `docs/UI_PRODUCT_SPEC.md` - app workflow and intended UX.
+6. `docs/AI_DRAFT_PROPOSALS.md` - GroundingDINO + SAM2 draft annotation workflow.
+7. `docs/SYNTHETIC_DATA_METHOD_AND_VALIDATION.md` - synthetic data method, risks, and rationale.
+8. `docs/DETECTION_METHODOLOGY_FLOW.md` - ML detection methodology and experiment plan.
+9. `experiments/ml/README.md` - training/evaluation scripts and experiment layout.
 
 ## Current App Entrypoints
 
@@ -83,7 +84,7 @@ Push:
 
 - app code: `backend/`, `frontend/`, `scripts/`, `src/`
 - configs: `config/`
-- docs: `README.md`, `START_HERE.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `docs/`
+- docs: `README.md`, `START_HERE.md`, `DATASET_ACCESS.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `docs/`
 - ML methodology code: `experiments/ml/scripts/`, `experiments/ml/configs/`, `experiments/ml/notebooks/`
 - lightweight schema/state files only when appropriate, such as `data/annotations/coco_master.json`
 
@@ -104,4 +105,3 @@ For a private collaborator, data can be shared separately with a drive link or a
 ```text
 Read START_HERE.md, PROJECT_STATUS.md, docs/DOC_INDEX.md, docs/DETECTION_METHODOLOGY_FLOW.md, and experiments/ml/README.md. Then summarize the current UAVape app workflow, what data is expected locally, and what the next safe implementation step should be.
 ```
-
