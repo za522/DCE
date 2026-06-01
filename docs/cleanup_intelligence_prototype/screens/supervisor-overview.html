@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Supervisor Overview · UAVape</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../assets/uavape.css?v=plain-copy-4">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup"><div class="brand-mark">UV</div><div><p class="eyebrow">Supervisor dashboard</p><h1>Today’s cleanup view</h1><p class="subtitle">See where vapes were spotted and what still needs collecting.</p></div></div>
+      <nav class="nav-pills"><a href="../index.html">Home</a><a class="active" href="supervisor-overview.html">Dashboard</a><a href="detection-map.html">Map</a><a href="hotspot-heatmap.html">Hotspots</a><a href="task-queue.html">List</a><a href="cleaner-mobile.html">Phone</a></nav>
+    </header>
+    <section class="workspace grid-12">
+      <article class="card panel metric span-3"><div class="value">42</div><div class="label">vape sightings</div></article>
+      <article class="card panel metric high span-3"><div class="value">18</div><div class="label">go first jobs</div></article>
+      <article class="card panel metric span-3"><div class="value">7</div><div class="label">assigned</div></article>
+      <article class="card panel metric good span-3"><div class="value">21</div><div class="label">collected today</div></article>
+      <article class="card map-card span-8">
+        <div class="leaflet-map-shell">
+          <div class="map-toolbar">
+            <a class="chip active" href="detection-map.html">Open map</a>
+          </div>
+          <div class="leaflet-map overview-map" id="overview-leaflet-map" data-uavape-map="overview"></div>
+        </div>
+      </article>
+      <aside class="card panel span-4">
+        <div class="section-head"><h2>Where to go first</h2><span class="status s-high">4 need checking</span></div>
+        <div class="list">
+          <div class="list-row"><span class="mono">01</span><div><strong>Park Entrance</strong><p class="helper">11 vape sightings · check first</p></div><span class="status s-high">Go first</span></div>
+          <div class="list-row"><span class="mono">02</span><div><strong>Campus Courtyard</strong><p class="helper">8 vape sightings · check benches</p></div><span class="status s-warn">Next</span></div>
+          <div class="list-row"><span class="mono">03</span><div><strong>Roadside Edge</strong><p class="helper">5 vape sightings · check kerb</p></div><span class="status s-neutral">Watch</span></div>
+        </div>
+      </aside>
+      <article class="card panel span-5">
+        <div class="section-head"><h2>Job status</h2><a class="chip" href="task-queue.html">Open list</a></div>
+        <div class="list">
+          <div class="list-row"><span class="status s-neutral">uncollected</span><strong>13 tasks</strong><span class="mono">31%</span></div>
+          <div class="list-row"><span class="status s-warn">assigned</span><strong>7 tasks</strong><span class="mono">17%</span></div>
+          <div class="list-row"><span class="status s-good">collected</span><strong>21 today</strong><span class="mono">50%</span></div>
+        </div>
+      </article>
+      <article class="card panel span-7">
+        <div class="section-head"><h2>Recent sightings</h2><a class="chip active" href="detection-map.html">View on map</a></div>
+        <div class="list">
+          <div class="list-row"><div class="evidence-thumb"><img class="evidence-img" src="../mpnjucyr-Screenshot-2026-05-27-at-05.11.26.png" alt="photo crop for VAPE-042"></div><div><strong>VAPE-042 · North Quad, near bench 4</strong><p class="helper">High score · today 10:42</p></div><span data-task-status="VAPE-042" data-default-status="uncollected"></span></div>
+          <div class="list-row"><div class="evidence-thumb"><img class="evidence-img" src="../mpnjucza-Screenshot-2026-05-27-at-05.09.55.png" alt="photo crop for VAPE-039"></div><div><strong>VAPE-039 · Park Entrance</strong><p class="helper">High score · check before assigning</p></div><span class="status s-review">needs review</span></div>
+        </div>
+      </article>
+    </section>
+  </main>
+  <div class="modal-backdrop" id="evidence-modal"><div class="card panel modal"><div class="section-head"><h2>VAPE-042 photo proof</h2><button class="btn ghost" data-close-modal>Close</button></div><div class="modal-grid"><div class="evidence-large"><img class="evidence-img" src="../mpnjucyr-Screenshot-2026-05-27-at-05.11.26.png" alt="Detected vape highlighted by ML model"><span class="evidence-caption">photo proof</span></div><div><p class="eyebrow">Sighting photo</p><h2>North Quad, near bench 4</h2><p class="helper">High score · likely vape waste · today 10:42</p><div class="timeline"><span class="done"></span><span></span><span></span><span></span></div><a class="btn primary" href="evidence-detail.html">Open full photo view</a></div></div></div></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+  <script src="../assets/uavape.js?v=plain-copy-4"></script>
+</body>
+</html>

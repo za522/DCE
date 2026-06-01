@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evidence Detail · UAVape</title>
+  <link rel="stylesheet" href="../assets/uavape.css?v=plain-copy-4">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup"><div class="brand-mark">UV</div><div><p class="eyebrow">Photo proof</p><h1>Check this sighting</h1><p class="subtitle">North Quad, near bench 4 · today 10:42</p></div></div>
+      <nav class="nav-pills"><a href="../index.html">Home</a><a href="supervisor-overview.html">Dashboard</a><a href="detection-map.html">Map</a><a href="hotspot-heatmap.html">Hotspots</a><a href="task-queue.html">List</a><a href="cleaner-mobile.html">Phone</a></nav>
+    </header>
+    <section class="workspace grid-12">
+      <article class="card panel span-8">
+        <div class="section-head"><h2>Photo proof</h2><span class="status s-high">likely vape waste</span></div>
+        <div class="evidence-large" style="height:520px"><img class="evidence-img contain" src="../mpnjucyr-Screenshot-2026-05-27-at-05.11.26.png" alt="Detected disposable vape highlighted by ML model classifier"><span class="evidence-caption">photo proof</span></div>
+      </article>
+      <aside class="card panel span-4">
+        <div class="evidence-thumb" style="width:100%;height:130px;margin-bottom:14px"><img class="evidence-img" src="../mpnjucze-Screenshot-2026-05-27-at-05.08.12.png" alt="Original field capture with classifier overlay"></div>
+        <p class="eyebrow">Sighting summary</p>
+        <h2>Score <span class="mono">0.87</span></h2>
+        <p class="helper">Location: North Quad, near bench 4<br>Time: today 10:42<br>Risk: likely vape waste</p>
+        <div class="timeline"><span class="done"></span><span class="done"></span><span></span><span></span></div>
+        <p class="helper">detected → assigned → collected → verified</p>
+        <div class="list">
+          <button class="btn primary" data-set-status="assigned" data-task-id="VAPE-042">Add to cleanup list</button>
+          <button class="btn danger" data-set-status="needs review" data-task-id="VAPE-042">Mark false positive</button>
+          <button class="btn" data-set-status="needs review" data-task-id="VAPE-042">Send to review</button>
+          <textarea class="card" style="width:100%;min-height:96px;padding:12px;border-color:var(--border)" placeholder="Add note for collection team"></textarea>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <script src="../assets/uavape.js?v=plain-copy-4"></script>
+</body>
+</html>

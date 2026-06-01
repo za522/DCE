@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assign Task · UAVape</title>
+  <link rel="stylesheet" href="../assets/uavape.css?v=plain-copy-4">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup"><div class="brand-mark">UV</div><div><p class="eyebrow">Add cleanup job</p><h1>Assign VAPE-042</h1><p class="subtitle">Choose who should collect it and how urgent it is.</p></div></div>
+      <nav class="nav-pills"><a href="../index.html">Home</a><a href="supervisor-overview.html">Dashboard</a><a href="detection-map.html">Map</a><a href="hotspot-heatmap.html">Hotspots</a><a href="task-queue.html">List</a><a href="cleaner-mobile.html">Phone</a></nav>
+    </header>
+    <section class="workspace grid-12">
+      <article class="card panel span-7">
+        <div class="section-head"><h2>Photo and location</h2><span class="status s-high">Go first</span></div>
+        <div class="evidence-large"><img class="evidence-img" src="../mpnjucyr-Screenshot-2026-05-27-at-05.11.26.png" alt="Detected vape highlighted by ML model"><span class="evidence-caption">photo proof</span></div>
+        <p class="helper" style="margin-top:12px">North Quad, near bench 4 · high score · likely vape waste · today 10:42</p>
+      </article>
+      <aside class="card panel span-5">
+        <div class="section-head"><h2>Who should collect it?</h2><span data-task-status="VAPE-042" data-default-status="uncollected"></span></div>
+        <div class="list">
+          <button class="list-row"><span class="status s-good">best fit</span><div><strong>Team A · North area</strong><p class="helper">Closest team, already nearby.</p></div></button>
+          <button class="list-row"><span class="status s-neutral">available</span><div><strong>Facilities desk</strong><p class="helper">Use this if a manager should choose later.</p></div></button>
+          <button class="btn primary" data-set-status="assigned" data-task-id="VAPE-042" data-href="cleaner-mobile.html">Send to Team A</button>
+          <a class="btn" href="task-queue.html">Back to cleanup list</a>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <script src="../assets/uavape.js?v=plain-copy-4"></script>
+</body>
+</html>

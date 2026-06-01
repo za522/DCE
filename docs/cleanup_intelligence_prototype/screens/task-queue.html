@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task List · UAVape</title>
+  <link rel="stylesheet" href="../assets/uavape.css?v=plain-copy-4">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup"><div class="brand-mark">UV</div><div><p class="eyebrow">Cleanup list</p><h1>Jobs to collect</h1><p class="subtitle">See what needs collecting and who is handling it.</p></div></div>
+      <nav class="nav-pills"><a href="../index.html">Home</a><a href="supervisor-overview.html">Dashboard</a><a href="detection-map.html">Map</a><a href="hotspot-heatmap.html">Hotspots</a><a class="active" href="task-queue.html">List</a><a href="cleaner-mobile.html">Phone</a></nav>
+    </header>
+    <section class="workspace">
+      <article class="card panel">
+        <div class="section-head">
+          <div><h2>Cleanup jobs</h2><p class="helper">Use the list to assign jobs and check what has already been collected.</p></div>
+          <button class="btn primary">Share list</button>
+        </div>
+        <div class="nav-pills" style="justify-content:flex-start;margin-bottom:10px">
+          <button class="chip active">Go first</button><button class="chip">Not assigned</button><button class="chip">Needs review</button><button class="chip">Done today</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Priority</th><th>Location</th><th>Photo</th><th>Score</th><th>Risk</th><th>Person</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><span class="status s-high">Go first</span></td><td>North Quad, near bench 4<br><span class="helper mono">VAPE-042</span></td><td><div class="evidence-thumb"><img class="evidence-img" src="../mpnjucyr-Screenshot-2026-05-27-at-05.11.26.png" alt="VAPE-042 photo proof"></div></td><td class="mono">0.87</td><td>likely vape waste</td><td>Team A</td><td><span data-task-status="VAPE-042" data-default-status="uncollected"></span></td><td>10:42 today</td><td><a class="btn" href="assignment-modal.html">assign</a></td></tr>
+              <tr><td><span class="status s-high">Go first</span></td><td>Park Entrance, east gate<br><span class="helper mono">VAPE-039</span></td><td><div class="evidence-thumb"><img class="evidence-img" src="../mpnjucza-Screenshot-2026-05-27-at-05.09.55.png" alt="VAPE-039 photo proof"></div></td><td class="mono">0.91</td><td>likely vape waste</td><td>Not assigned</td><td><span class="status s-review">needs review</span></td><td>10:18 today</td><td><button class="btn">check</button></td></tr>
+              <tr><td><span class="status s-warn">Next</span></td><td>Sports Centre Path<br><span class="helper mono">VAPE-037</span></td><td><div class="evidence-thumb"><img class="evidence-img" src="../mpnjucz0-Screenshot-2026-05-27-at-05.10.53.png" alt="VAPE-037 photo proof"></div></td><td class="mono">0.78</td><td>possible vape waste</td><td>Team B</td><td><span class="status s-warn">assigned</span></td><td>09:54 today</td><td><button class="btn">open</button></td></tr>
+              <tr><td><span class="status s-high">Go first</span></td><td>Bus Stop Verge<br><span class="helper mono">VAPE-031</span></td><td><div class="evidence-thumb"><img class="evidence-img" src="../mpnjucze-Screenshot-2026-05-27-at-05.08.12.png" alt="VAPE-031 photo proof"></div></td><td class="mono">0.84</td><td>likely vape waste</td><td>Team A</td><td><span class="status s-good">collected</span></td><td>09:12 today</td><td><button class="btn">check</button></td></tr>
+              <tr><td><span class="status s-review">Check</span></td><td>Library Steps<br><span class="helper mono">VAPE-028</span></td><td><div class="evidence-thumb"><img class="evidence-img" src="../mpnjucyv-Screenshot-2026-05-27-at-05.11.08.png" alt="VAPE-028 photo proof"></div></td><td class="mono">0.69</td><td>needs checking</td><td>Team C</td><td><span class="status s-review">not found</span></td><td>08:43 today</td><td><button class="btn">open</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+  <div class="modal-backdrop" id="assign-modal"><div class="card panel modal" style="width:min(560px,96vw)"><div class="section-head"><h2>Send VAPE-042</h2><button class="btn ghost" data-close-modal>Close</button></div><div class="list"><button class="list-row"><span class="status s-good">available</span><div><strong>Team A · North area</strong><p class="helper">Closest to North Quad and Park Entrance</p></div></button><button class="list-row"><span class="status s-neutral">later</span><div><strong>Team B · Campus area</strong><p class="helper">Can collect after Sports Centre Path</p></div></button><button class="btn primary" data-set-status="assigned" data-task-id="VAPE-042" data-close-modal>Send to Team A</button></div></div></div>
+  <script src="../assets/uavape.js?v=plain-copy-4"></script>
+</body>
+</html>

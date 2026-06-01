@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detection Map · UAVape</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../assets/uavape.css?v=plain-copy-4">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup"><div class="brand-mark">UV</div><div><p class="eyebrow">Vape map</p><h1>Vape map</h1><p class="subtitle">Tap a dot to see the photo and decide what happens next.</p></div></div>
+      <nav class="nav-pills"><a href="../index.html">Home</a><a href="supervisor-overview.html">Dashboard</a><a class="active" href="detection-map.html">Map</a><a href="hotspot-heatmap.html">Hotspots</a><a href="task-queue.html">List</a><a href="cleaner-mobile.html">Phone</a></nav>
+    </header>
+    <section class="workspace grid-12">
+      <aside class="card panel span-3">
+        <div class="section-head"><h2>Show</h2><span class="status s-good">Map ready</span></div>
+        <div class="list">
+          <button class="chip active">Score ≥ 0.75</button>
+          <button class="chip active">Uncollected</button>
+          <button class="chip">Today</button>
+          <button class="chip active">Likely vape</button>
+          <button class="chip">Needs review</button>
+        </div>
+        <p class="helper" style="margin-top:16px">Each dot has a photo, a confidence score, and a cleanup status so staff can check before acting.</p>
+      </aside>
+      <article class="card map-card span-6">
+        <div class="leaflet-map-shell">
+          <div class="map-toolbar">
+            <button class="chip active" data-heat-toggle>Hotspots</button>
+            <button class="chip" data-map-focus>Show selected</button>
+          </div>
+          <div class="leaflet-map" id="detection-leaflet-map" data-uavape-map="detection"></div>
+        </div>
+      </article>
+      <aside class="card panel span-3" data-selected-detection="VAPE-042">
+        <div class="section-head"><h2>Selected sighting</h2><span data-task-status="VAPE-042" data-default-status="uncollected"></span></div>
+        <div class="evidence-thumb" style="width:100%;height:152px;margin-bottom:14px"><img class="evidence-img" data-selected-evidence src="../mpnjucyr-Screenshot-2026-05-27-at-05.11.26.png" alt="Selected photo proof for VAPE-042"><span class="evidence-caption">photo proof</span></div>
+        <p class="eyebrow" data-selected-id>VAPE-042</p>
+        <h2 data-selected-location>North Quad, near bench 4</h2>
+        <p class="helper">Score <strong class="mono" data-selected-confidence>0.87</strong><br><span data-selected-updated>Today 10:42</span><br>Risk: <span data-selected-hazard>likely vape waste</span></p>
+        <div class="list">
+          <a class="btn primary" href="assignment-modal.html">Add to cleanup list</a>
+          <button class="btn" data-open-modal="evidence-modal">View photo proof</button>
+          <button class="btn danger" data-set-status="needs review" data-task-id="VAPE-042">Needs review</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div class="modal-backdrop" id="evidence-modal"><div class="card panel modal"><div class="section-head"><h2 data-selected-modal-title>Photo proof · VAPE-042</h2><button class="btn ghost" data-close-modal>Close</button></div><div class="modal-grid"><div class="evidence-large"><img class="evidence-img" data-selected-evidence src="../mpnjucyr-Screenshot-2026-05-27-at-05.11.26.png" alt="Detected vape highlighted by ML model"><span class="evidence-caption"></span></div><div><p class="helper">Use the photo, confidence score and time to decide whether this should become a cleanup job.</p><a class="btn primary" href="evidence-detail.html">Open full photo view</a></div></div></div></div>
+  <div class="modal-backdrop" id="assign-modal"><div class="card panel modal" style="width:min(560px,96vw)"><div class="section-head"><h2>Add cleanup job</h2><button class="btn ghost" data-close-modal>Close</button></div><div class="list"><label>Who should collect it?<select class="chip" style="width:100%;margin-top:8px"><option>Team A · North area</option><option>Team B · Campus area</option><option>Facilities desk</option></select></label><label>How urgent is it?<select class="chip" style="width:100%;margin-top:8px"><option>Go first · likely vape</option><option>Next</option><option>Needs checking</option></select></label><button class="btn primary" data-set-status="assigned" data-task-id="VAPE-042" data-close-modal>Add job</button></div></div></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+  <script src="../assets/uavape.js?v=plain-copy-4"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hotspot Map · UAVape</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../assets/uavape.css?v=plain-copy-4">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup"><div class="brand-mark">UV</div><div><p class="eyebrow">Cleanup hotspots</p><h1>Where to clean first</h1><p class="subtitle">Brighter areas show where vape litter has been spotted several times.</p></div></div>
+      <nav class="nav-pills"><a href="../index.html">Home</a><a href="supervisor-overview.html">Dashboard</a><a href="detection-map.html">Map</a><a class="active" href="hotspot-heatmap.html">Hotspots</a><a href="task-queue.html">List</a><a href="cleaner-mobile.html">Phone</a></nav>
+    </header>
+    <section class="workspace grid-12">
+      <article class="card map-card span-8">
+        <div class="section-head"><h2>Hotspot map</h2><div><button class="chip" data-dots-toggle>Dots</button><button class="chip active" data-heat-toggle>Hotspots</button></div></div>
+        <div class="leaflet-map-shell">
+          <div class="leaflet-map heatmap-default" id="hotspot-leaflet-map" data-uavape-map="heatmap"></div>
+        </div>
+      </article>
+      <aside class="card panel span-4">
+        <div class="section-head priority-head"><h2>Where to go first</h2><span class="status s-high">Most reports: Park Entrance</span></div>
+        <div class="list">
+          <div class="list-row"><span class="mono">01</span><div><strong>Park Entrance</strong><p class="helper">11 vape sightings · check this area first</p></div><span class="status s-high">Go first</span></div>
+          <div class="list-row"><span class="mono">02</span><div><strong>Campus Courtyard</strong><p class="helper">8 vape sightings · check near the benches</p></div><span class="status s-warn">Next</span></div>
+          <div class="list-row"><span class="mono">03</span><div><strong>Roadside Edge</strong><p class="helper">5 vape sightings · check along the kerb</p></div><span class="status s-review">Check</span></div>
+        </div>
+        <a class="btn primary" style="margin-top:16px;width:100%" href="task-queue.html">Make cleanup list</a>
+      </aside>
+    </section>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+  <script src="../assets/uavape.js?v=plain-copy-4"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cleaner Mobile Task · UAVape</title>
+  <link rel="stylesheet" href="../assets/uavape.css?v=plain-copy-4">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup"><div class="brand-mark">UV</div><div><p class="eyebrow">Cleaner job</p><h1>Cleaner phone task</h1><p class="subtitle">Simple instructions for the person collecting the vape.</p></div></div>
+      <nav class="nav-pills"><a href="../index.html">Home</a><a href="supervisor-overview.html">Dashboard</a><a href="detection-map.html">Map</a><a href="hotspot-heatmap.html">Hotspots</a><a href="task-queue.html">List</a><a class="active" href="cleaner-mobile.html">Phone</a></nav>
+    </header>
+    <section class="workspace grid-12">
+      <article class="card panel span-5">
+        <div class="section-head"><h2>Today's jobs</h2><span class="status s-warn">Team A route</span></div>
+        <div class="list">
+          <div class="list-row"><span class="status s-high">High</span><div><strong>VAPE-042</strong><p class="helper">North Quad, near bench 4 · about 2 min away</p></div><span data-task-status="VAPE-042" data-default-status="assigned"></span></div>
+          <div class="list-row"><span class="status s-good">Done</span><div><strong>VAPE-031</strong><p class="helper">Bus Stop Verge · collected at 09:12</p></div><span class="status s-good">collected</span></div>
+        </div>
+        <p class="helper" style="margin-top:16px">Each job shows where to go, what to look for, and how to update the result.</p>
+      </article>
+      <article class="phone-wrap span-7">
+        <div class="phone">
+          <div class="phone-status"><span>10:42</span><span>Team A</span></div>
+          <div class="dynamic-island"></div>
+          <div class="mobile-screen">
+            <p class="eyebrow">Assigned task</p>
+            <h2 style="font-size:28px;margin-bottom:8px">North Quad, near bench 4</h2>
+            <div class="mobile-card">
+              <div class="section-head"><span class="status s-high">Go first</span><span data-task-status="VAPE-042" data-default-status="assigned"></span></div>
+              <div class="evidence-thumb" style="width:100%;height:180px;margin-bottom:12px"><img class="evidence-img" src="../mpnjucyr-Screenshot-2026-05-27-at-05.11.26.png" alt="ML photo proof for assigned vape cleanup task"><span class="evidence-caption">match on site</span></div>
+              <p><strong>Likely disposable vape litter</strong></p>
+              <p class="helper">Likely vape waste. Follow normal collection procedure, then update the job below.</p>
+            </div>
+            <div class="mobile-card">
+              <p class="eyebrow">Location guidance</p>
+              <p style="margin-bottom:6px"><strong>Walk to North Quad and check the bench line nearest the library path.</strong></p>
+              <p class="helper">Look beside bench 4, just inside the paved edge. Evidence crop shown above should match the item shape.</p>
+            </div>
+            <div class="mobile-card">
+              <p class="eyebrow">Verification photo</p>
+              <div class="evidence-thumb" style="width:100%;height:86px;display:grid;place-items:center;color:var(--muted)">Add verification photo</div>
+            </div>
+            <div class="mobile-actions">
+              <button class="btn primary" data-set-status="collected" data-task-id="VAPE-042" data-href="mobile-collected.html">Collected</button>
+              <button class="btn" data-set-status="not found" data-task-id="VAPE-042" data-href="mobile-not-found.html">Not found</button>
+              <button class="btn danger" data-set-status="needs review" data-task-id="VAPE-042" data-href="mobile-review.html">Needs review</button>
+            </div>
+            <div class="confirmation" id="confirmation"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+  <script src="../assets/uavape.js?v=plain-copy-4"></script>
+</body>
+</html>
