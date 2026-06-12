@@ -6,6 +6,7 @@ import shutil
 import uuid
 import csv
 import base64
+import hashlib
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
@@ -18,6 +19,9 @@ from .project import PROJECT_ROOT, project_path
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 BACKGROUND_CATEGORIES = {"any", "pavement", "grass", "curb_road", "far_uav"}
+FOREGROUND_SOURCES = {"all", "uploaded"}
+BACKGROUND_SOURCES = {"all", "uploaded", "uavvaste"}
+UAVVASTE_IMAGES_DIR = Path("/Users/zainahmad/Downloads/UAVVasteDataset/images")
 SCALE_PRESETS = {
     "uav_high": (0.01, 0.04),
     "uav_medium": (0.03, 0.08),
@@ -38,8 +42,20 @@ def cleaned_foreground_dir() -> Path:
     return synthetic_root() / "foregrounds" / "vape_cutouts_cleaned"
 
 
+def accepted_annotation_foreground_dir() -> Path:
+    return synthetic_root() / "foregrounds" / "from_accepted_annotations"
+
+
 def background_dir() -> Path:
     return synthetic_root() / "backgrounds"
+
+
+def uploaded_background_dir() -> Path:
+    return background_dir() / "uploaded"
+
+
+def uavvaste_background_dir() -> Path:
+    return background_dir() / "uavvaste"
 
 
 def generated_root() -> Path:
@@ -82,6 +98,10 @@ def review_log_path() -> Path:
     return generated_root() / "synthetic_review_log.jsonl"
 
 
+def asset_manifest_path() -> Path:
+    return synthetic_root() / "asset_manifest.jsonl"
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -96,12 +116,30 @@ def _list_images(directory: Path) -> list[Path]:
     return sorted(path for path in directory.iterdir() if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS)
 
 
+def _list_images_recursive(directory: Path) -> list[Path]:
+    if not directory.exists():
+        return []
+    return sorted(path for path in directory.rglob("*") if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS)
+
+
 def _project_relative(path: Path) -> str:
     return str(path.resolve().relative_to(PROJECT_ROOT))
 
 
 def _ensure_dirs() -> None:
-    for directory in [foreground_dir(), cleaned_foreground_dir(), background_dir(), generated_images_dir(), generated_labels_dir(), runs_dir(), promoted_images_dir(), promoted_labels_dir()]:
+    for directory in [
+        foreground_dir(),
+        cleaned_foreground_dir(),
+        accepted_annotation_foreground_dir(),
+        background_dir(),
+        uploaded_background_dir(),
+        uavvaste_background_dir(),
+        generated_images_dir(),
+        generated_labels_dir(),
+        runs_dir(),
+        promoted_images_dir(),
+        promoted_labels_dir(),
+    ]:
         directory.mkdir(parents=True, exist_ok=True)
 
 
@@ -109,18 +147,25 @@ def synthetic_status(limit: int = 250) -> dict[str, Any]:
     _ensure_dirs()
     foregrounds = _list_images(foreground_dir())
     cleaned_foregrounds = _list_images(cleaned_foreground_dir())
-    backgrounds = _list_images(background_dir())
+    accepted_foregrounds = _list_images(accepted_annotation_foreground_dir())
+    uploaded_backgrounds = _list_images(uploaded_background_dir())
+    uavvaste_backgrounds = _list_images(uavvaste_background_dir())
+    backgrounds = _backgrounds_for_source("all")
     generated = _list_images(generated_images_dir())
     generated = sorted(generated, key=lambda path: path.stat().st_mtime, reverse=True)
     latest_run = _latest_run_summary()
     decisions = _latest_synthetic_decisions()
     pending_generated = [path for path in generated if decisions.get(path.name, "generated") == "generated"]
+    preview_limit = max(1, min(limit, 250))
     return {
         "ok": True,
         "paths": {
             "foregrounds": _project_relative(foreground_dir()),
             "cleaned_foregrounds": _project_relative(cleaned_foreground_dir()),
+            "accepted_annotation_foregrounds": _project_relative(accepted_annotation_foreground_dir()),
             "backgrounds": _project_relative(background_dir()),
+            "uploaded_backgrounds": _project_relative(uploaded_background_dir()),
+            "uavvaste_backgrounds": _project_relative(uavvaste_background_dir()),
             "generated_images": _project_relative(generated_images_dir()),
             "generated_labels": _project_relative(generated_labels_dir()),
             "metadata_log": _project_relative(metadata_log_path()),
@@ -132,7 +177,10 @@ def synthetic_status(limit: int = 250) -> dict[str, Any]:
         "counts": {
             "foregrounds": len(foregrounds),
             "cleaned_foregrounds": len(cleaned_foregrounds),
+            "accepted_annotation_foregrounds": len(accepted_foregrounds),
             "backgrounds": len(backgrounds),
+            "uploaded_backgrounds": len(uploaded_backgrounds),
+            "uavvaste_backgrounds": len(uavvaste_backgrounds),
             "generated_images": len(generated),
             "pending_generated_images": len(pending_generated),
             "promoted_images": len(_list_images(promoted_images_dir())),
@@ -140,8 +188,43 @@ def synthetic_status(limit: int = 250) -> dict[str, Any]:
         "foreground_quality": analyze_foregrounds(),
         "ready": len(foregrounds) > 0 and len(backgrounds) > 0,
         "latest_run": latest_run,
-        "recent_images": [_image_preview_item(path) for path in generated[: max(1, min(limit, 100))]],
+        "recent_images": [_image_preview_item(path) for path in generated[:preview_limit]],
+        "pending_images": [_image_preview_item(path) for path in pending_generated[:preview_limit]],
+        "pending_preview_limit": preview_limit,
         "foreground_previews": _foreground_previews(),
+        "assets": synthetic_assets(),
+    }
+
+
+def synthetic_assets() -> dict[str, Any]:
+    _ensure_dirs()
+    manifest = _latest_asset_manifest()
+    foregrounds = _asset_items(_foregrounds_for_source("all"), manifest)
+    uploaded_foregrounds = _foregrounds_for_source("uploaded")
+    uploaded_backgrounds = _asset_items(_list_images(uploaded_background_dir()), manifest, source="uploaded")
+    uavvaste_backgrounds = _asset_items(_list_images(uavvaste_background_dir()), manifest, source="uavvaste")
+    legacy_backgrounds = _asset_items(_list_images(background_dir()), manifest, source="legacy")
+    return {
+        "ok": True,
+        "counts": {
+            "foregrounds": len(foregrounds),
+            "uploaded_foregrounds": len(uploaded_foregrounds),
+            "cleaned_foregrounds": len(_list_images(cleaned_foreground_dir())),
+            "accepted_annotation_foregrounds": len(_list_images(accepted_annotation_foreground_dir())),
+            "uploaded_backgrounds": len(uploaded_backgrounds),
+            "uavvaste_backgrounds": len(uavvaste_backgrounds),
+            "legacy_backgrounds": len(legacy_backgrounds),
+        },
+        "foregrounds": foregrounds[:80],
+        "uploaded_backgrounds": uploaded_backgrounds[:80],
+        "uavvaste_backgrounds": uavvaste_backgrounds[:80],
+        "legacy_backgrounds": legacy_backgrounds[:40],
+        "manifest_path": _project_relative(asset_manifest_path()),
+        "sam2_cutout_feedback": {
+            "available": False,
+            "planned_source": _project_relative(accepted_annotation_foreground_dir()),
+            "message": "Accepted SAM2/COCO mask cutout extraction is reserved for the next implementation step.",
+        },
     }
 
 
@@ -204,6 +287,103 @@ def resolve_foreground_image(filename: str, cleaned: bool = False) -> Path:
     return path
 
 
+def resolve_background_image(source: str, filename: str) -> Path:
+    if "/" in filename or "\\" in filename or filename in {"", ".", ".."}:
+        raise FileNotFoundError(filename)
+    source = _clean_background_source(source)
+    directories = {
+        "uploaded": [uploaded_background_dir()],
+        "uavvaste": [uavvaste_background_dir()],
+        "all": [background_dir(), uploaded_background_dir(), uavvaste_background_dir()],
+    }.get(source, [background_dir()])
+    for directory in directories:
+        path = directory / filename
+        if path.exists() and path.is_file():
+            return path
+    raise FileNotFoundError(filename)
+
+
+def upload_foreground_assets(files: list[tuple[str, bytes]]) -> dict[str, Any]:
+    _ensure_dirs()
+    items = []
+    skipped = []
+    existing_hashes = _hashes_for_paths(_list_images(foreground_dir()))
+    for original_name, content in files:
+        try:
+            item = _store_asset_file(
+                original_name,
+                content,
+                foreground_dir(),
+                source_type="uploaded_cutout",
+                existing_hashes=existing_hashes,
+            )
+            items.append(item)
+            existing_hashes.add(item["sha256"])
+        except ValueError as exc:
+            skipped.append({"filename": original_name, "reason": str(exc)})
+    return {"ok": True, "uploaded": len(items), "skipped": skipped, "items": items, "assets": synthetic_assets()}
+
+
+def upload_background_assets(files: list[tuple[str, bytes]]) -> dict[str, Any]:
+    _ensure_dirs()
+    items = []
+    skipped = []
+    existing_hashes = _hashes_for_paths(_list_images_recursive(background_dir()))
+    for original_name, content in files:
+        try:
+            item = _store_asset_file(
+                original_name,
+                content,
+                uploaded_background_dir(),
+                source_type="uploaded_background",
+                existing_hashes=existing_hashes,
+            )
+            items.append(item)
+            existing_hashes.add(item["sha256"])
+        except ValueError as exc:
+            skipped.append({"filename": original_name, "reason": str(exc)})
+    return {"ok": True, "uploaded": len(items), "skipped": skipped, "items": items, "assets": synthetic_assets()}
+
+
+def import_uavvaste_backgrounds(source_dir: str | None = None) -> dict[str, Any]:
+    _ensure_dirs()
+    source = Path(source_dir).expanduser() if source_dir else UAVVASTE_IMAGES_DIR
+    if not source.exists() or not source.is_dir():
+        raise ValueError(f"UAVVaste images folder not found: {source}")
+    existing_hashes = _hashes_for_paths(_list_images(uavvaste_background_dir()))
+    imported = []
+    skipped = []
+    for path in _list_images(source):
+        content = path.read_bytes()
+        digest = _sha256(content)
+        if digest in existing_hashes:
+            skipped.append({"filename": path.name, "reason": "duplicate_hash"})
+            continue
+        safe_name = _safe_asset_filename(path.name)
+        output = _unique_path(uavvaste_background_dir() / safe_name)
+        shutil.copy2(path, output)
+        existing_hashes.add(digest)
+        row = _write_asset_manifest_row(
+            filename=output.name,
+            path=output,
+            source_type="uavvaste_background",
+            original_filename=path.name,
+            sha256=digest,
+            source_dataset="UAVVasteDataset",
+            source_path=str(path),
+        )
+        imported.append(row)
+    return {
+        "ok": True,
+        "source_dir": str(source),
+        "imported": len(imported),
+        "skipped": len(skipped),
+        "items": imported[:80],
+        "skipped_items": skipped[:80],
+        "assets": synthetic_assets(),
+    }
+
+
 def _foreground_previews() -> list[dict[str, Any]]:
     quality_by_name = {
         item.get("filename"): item
@@ -221,6 +401,143 @@ def _foreground_previews() -> list[dict[str, Any]]:
             "quality": quality_by_name.get(path.name, {}),
         })
     return previews
+
+
+def _asset_items(paths: list[Path], manifest: dict[str, dict[str, Any]], source: str | None = None) -> list[dict[str, Any]]:
+    items = []
+    for path in paths:
+        row = manifest.get(_project_relative(path), {})
+        inferred_source = source or row.get("source_type") or ("uploaded" if path.parent == foreground_dir() else "legacy")
+        if path.is_relative_to(background_dir()):
+            if path.parent == uploaded_background_dir():
+                inferred_source = "uploaded"
+            elif path.parent == uavvaste_background_dir():
+                inferred_source = "uavvaste"
+        file_url = None
+        if path.is_relative_to(foreground_dir()):
+            file_url = f"/api/synthetic/foregrounds/{path.name}/file"
+        elif path.is_relative_to(background_dir()):
+            source_key = "uploaded" if path.parent == uploaded_background_dir() else ("uavvaste" if path.parent == uavvaste_background_dir() else "all")
+            file_url = f"/api/synthetic/backgrounds/{source_key}/{path.name}/file"
+        items.append({
+            "filename": path.name,
+            "path": _project_relative(path),
+            "file_url": file_url,
+            "source": inferred_source,
+            "source_type": row.get("source_type"),
+            "source_dataset": row.get("source_dataset"),
+            "created_at": row.get("created_at"),
+        })
+    return items
+
+
+def _latest_asset_manifest() -> dict[str, dict[str, Any]]:
+    rows: dict[str, dict[str, Any]] = {}
+    if not asset_manifest_path().exists():
+        return rows
+    with asset_manifest_path().open("r", encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            path = row.get("path")
+            if path:
+                rows[path] = row
+    return rows
+
+
+def _store_asset_file(
+    original_name: str,
+    content: bytes,
+    target_dir: Path,
+    *,
+    source_type: str,
+    existing_hashes: set[str],
+) -> dict[str, Any]:
+    if not content:
+        raise ValueError("empty_file")
+    digest = _sha256(content)
+    if digest in existing_hashes:
+        raise ValueError("duplicate_hash")
+    safe_name = _safe_asset_filename(original_name)
+    output = _unique_path(target_dir / safe_name)
+    try:
+        with Image.open(BytesIO(content)) as image:
+            image.verify()
+    except Exception as exc:
+        raise ValueError(f"invalid_image: {exc}") from exc
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(content)
+    return _write_asset_manifest_row(
+        filename=output.name,
+        path=output,
+        source_type=source_type,
+        original_filename=original_name,
+        sha256=digest,
+    )
+
+
+def _write_asset_manifest_row(
+    *,
+    filename: str,
+    path: Path,
+    source_type: str,
+    original_filename: str,
+    sha256: str,
+    source_dataset: str | None = None,
+    source_path: str | None = None,
+) -> dict[str, Any]:
+    row = {
+        "filename": filename,
+        "path": _project_relative(path),
+        "source_type": source_type,
+        "source_dataset": source_dataset,
+        "source_path": source_path,
+        "original_filename": original_filename,
+        "sha256": sha256,
+        "created_at": _now(),
+    }
+    asset_manifest_path().parent.mkdir(parents=True, exist_ok=True)
+    with asset_manifest_path().open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return row
+
+
+def _safe_asset_filename(name: str) -> str:
+    path = Path(name)
+    suffix = path.suffix.lower()
+    if suffix not in IMAGE_EXTENSIONS:
+        suffix = ".png"
+    stem = path.stem.strip().lower()
+    safe = "".join(char if char.isalnum() else "_" for char in stem).strip("_")
+    return f"{safe or 'asset'}{suffix}"
+
+
+def _unique_path(path: Path) -> Path:
+    if not path.exists():
+        return path
+    for index in range(1, 10000):
+        candidate = path.with_name(f"{path.stem}_{index:03d}{path.suffix}")
+        if not candidate.exists():
+            return candidate
+    raise ValueError(f"could_not_create_unique_name: {path.name}")
+
+
+def _sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def _hashes_for_paths(paths: list[Path]) -> set[str]:
+    hashes = set()
+    for path in paths:
+        try:
+            hashes.add(_sha256(path.read_bytes()))
+        except OSError:
+            continue
+    return hashes
 
 
 def foreground_cleanup_preview(alpha_threshold: int = 16, padding: int = 8) -> dict[str, Any]:
@@ -404,15 +721,19 @@ def generate_synthetic_dataset(
     perspective_strength: float = 8.0,
     color_jitter: float = 0.12,
     hue_jitter: float = 8.0,
+    foreground_source: str = "all",
+    background_source: str = "all",
 ) -> dict[str, Any]:
     _ensure_dirs()
-    originals = _list_images(foreground_dir())
+    foreground_source = _clean_foreground_source(foreground_source)
+    background_source = _clean_background_source(background_source)
+    originals = _foregrounds_for_source(foreground_source)
     foregrounds = [_preferred_foreground_path(path) for path in originals]
-    backgrounds = _filter_backgrounds(_list_images(background_dir()), background_category)
+    backgrounds = _filter_backgrounds(_backgrounds_for_source(background_source), background_category)
     if not foregrounds:
-        raise ValueError(f"No foreground cutouts found in {_project_relative(foreground_dir())}")
+        raise ValueError(f"No foreground cutouts found for source {foreground_source}")
     if not backgrounds:
-        raise ValueError(f"No backgrounds found for category {background_category} in {_project_relative(background_dir())}")
+        raise ValueError(f"No backgrounds found for source {background_source} and category {background_category}")
 
     count = max(1, min(int(count), 500))
     scale_preset = _clean_scale_preset(scale_preset)
@@ -473,6 +794,8 @@ def generate_synthetic_dataset(
                 "perspective_warp": perspective_warp,
                 "partial_occlusion": partial_occlusion,
                 "background_category": background_category,
+                "foreground_source": foreground_source,
+                "background_source": background_source,
                 "objects_per_image": objects_per_image,
                 "noise_strength": noise_strength,
                 "shadow_strength": shadow_strength,
@@ -504,6 +827,8 @@ def generate_synthetic_dataset(
             "perspective_warp": perspective_warp,
             "partial_occlusion": partial_occlusion,
             "background_category": background_category,
+            "foreground_source": foreground_source,
+            "background_source": background_source,
             "objects_per_image": objects_per_image,
             "noise_strength": noise_strength,
             "shadow_strength": shadow_strength,
@@ -627,6 +952,9 @@ def _generate_one(
         "foreground_asset": foreground_assets[0] if foreground_assets else _project_relative(foreground_path),
         "foreground_assets": foreground_assets,
         "background_asset": _project_relative(background_path),
+        "foreground_source": settings.get("foreground_source", "all"),
+        "background_source": settings.get("background_source", "all"),
+        "source_dataset": "UAVVasteDataset" if settings.get("background_source") == "uavvaste" else None,
         "local_path": _project_relative(image_path),
         "label_path": _project_relative(label_path),
         "bbox_xyxy": object_records[0]["bbox_xyxy"] if object_records else None,
@@ -925,6 +1253,18 @@ def _clean_scale_preset(value: str) -> str:
     return value if value in SCALE_PRESETS else "custom"
 
 
+def _clean_foreground_source(value: str) -> str:
+    value = (value or "all").strip().lower().replace("-", "_").replace(" ", "_")
+    return value if value in FOREGROUND_SOURCES else "all"
+
+
+def _clean_background_source(value: str) -> str:
+    value = (value or "all").strip().lower().replace("-", "_").replace(" ", "_")
+    if value in {"uav", "drone", "uav_drone", "uavvaste_drone_frames"}:
+        value = "uavvaste"
+    return value if value in BACKGROUND_SOURCES else "all"
+
+
 def _clean_background_category(value: str) -> str:
     value = (value or "any").strip().lower().replace("-", "_").replace("/", "_")
     if value in {"curb", "road", "roadside"}:
@@ -932,6 +1272,30 @@ def _clean_background_category(value: str) -> str:
     if value in {"far", "uav", "high"}:
         value = "far_uav"
     return value if value in BACKGROUND_CATEGORIES else "any"
+
+
+def _foregrounds_for_source(source: str) -> list[Path]:
+    source = _clean_foreground_source(source)
+    if source == "uploaded":
+        manifest = _latest_asset_manifest()
+        uploaded_paths = [
+            PROJECT_ROOT / row["path"]
+            for row in manifest.values()
+            if row.get("source_type") == "uploaded_cutout" and row.get("path")
+        ]
+        uploaded_paths = [path for path in uploaded_paths if path.exists() and path.is_file()]
+        return sorted(uploaded_paths) or _list_images(foreground_dir())
+    return _list_images(foreground_dir()) + _list_images(accepted_annotation_foreground_dir())
+
+
+def _backgrounds_for_source(source: str) -> list[Path]:
+    source = _clean_background_source(source)
+    if source == "uploaded":
+        return _list_images(uploaded_background_dir())
+    if source == "uavvaste":
+        return _list_images(uavvaste_background_dir())
+    legacy = _list_images(background_dir())
+    return legacy + _list_images(uploaded_background_dir()) + _list_images(uavvaste_background_dir())
 
 
 def _filter_backgrounds(paths: list[Path], category: str) -> list[Path]:
@@ -1038,6 +1402,9 @@ def _write_review_decision(filename: str, decision: str) -> dict[str, Any]:
         "foreground_asset": metadata.get("foreground_asset"),
         "foreground_assets": metadata.get("foreground_assets"),
         "background_asset": metadata.get("background_asset"),
+        "foreground_source": metadata.get("foreground_source"),
+        "background_source": metadata.get("background_source"),
+        "source_dataset": metadata.get("source_dataset"),
     }
     review_log_path().parent.mkdir(parents=True, exist_ok=True)
     with review_log_path().open("a", encoding="utf-8") as handle:
@@ -1067,6 +1434,9 @@ def _write_promotion_manifest() -> None:
             "label_output": _project_relative(label_path) if label_path.exists() else "",
             "foreground_asset": metadata.get("foreground_asset", ""),
             "background_asset": metadata.get("background_asset", ""),
+            "foreground_source": metadata.get("foreground_source", ""),
+            "background_source": metadata.get("background_source", ""),
+            "source_dataset": metadata.get("source_dataset", ""),
         })
     promotion_manifest_path().parent.mkdir(parents=True, exist_ok=True)
     with promotion_manifest_path().open("w", encoding="utf-8", newline="") as handle:
@@ -1080,6 +1450,9 @@ def _write_promotion_manifest() -> None:
             "label_output",
             "foreground_asset",
             "background_asset",
+            "foreground_source",
+            "background_source",
+            "source_dataset",
         ])
         writer.writeheader()
         writer.writerows(rows)

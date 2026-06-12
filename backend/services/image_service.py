@@ -16,6 +16,14 @@ def curated_dir() -> Path:
     return configured_path("curated_dir", "data/images/curated")
 
 
+def originals_dir() -> Path:
+    return configured_path("originals_dir", "data/images/originals")
+
+
+def display_originals_dir() -> Path:
+    return configured_path("display_originals_dir", "data/images/originals_display")
+
+
 def review_dir() -> Path:
     return configured_path("review_dir", "data/images/review")
 
@@ -45,21 +53,23 @@ def list_image_files(directory: Path) -> list[Path]:
 
 
 def get_curated_positive_images() -> list[dict[str, Any]]:
+    return get_curated_images_by_category("positive")
+
+
+def get_curated_images_by_category(category_filter: str) -> list[dict[str, Any]]:
     records = records_by_filename()
     items: list[dict[str, Any]] = []
     for path in list_image_files(curated_dir()):
         record = records.get(path.name, {})
         category = record.get("image_category", record.get("category"))
-        if category != "positive":
+        if category != category_filter:
             continue
-        width = record.get("width")
-        height = record.get("height")
-        if not width or not height:
-            try:
-                with Image.open(path) as img:
-                    width, height = img.size
-            except Exception:
-                width, height = None, None
+        try:
+            with Image.open(resolve_curated_image(path.name)) as img:
+                width, height = img.size
+        except Exception:
+            width = record.get("width")
+            height = record.get("height")
         items.append({
             "id": path.name,
             "filename": path.name,
@@ -80,14 +90,13 @@ def get_stage_images(stage: str) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for path in list_image_files(directory):
         record = records.get(path.name, {})
-        width = record.get("width")
-        height = record.get("height")
-        if not width or not height:
-            try:
-                with Image.open(path) as img:
-                    width, height = img.size
-            except Exception:
-                width, height = None, None
+        image_path = resolve_curated_image(path.name) if stage == "curated" else path
+        try:
+            with Image.open(image_path) as img:
+                width, height = img.size
+        except Exception:
+            width = record.get("width")
+            height = record.get("height")
         items.append({
             "id": path.name,
             "filename": path.name,
@@ -113,7 +122,35 @@ def resolve_image(filename: str, stage: str = "curated") -> Path:
 
 
 def resolve_curated_image(filename: str) -> Path:
+    if "/" in filename or "\\" in filename or filename in {"", ".", ".."}:
+        raise FileNotFoundError(filename)
+    original = originals_dir() / filename
+    if original.exists() and original.is_file():
+        return resolve_display_original(original, filename)
     return resolve_image(filename, "curated")
+
+
+def resolve_display_original(original: Path, filename: str) -> Path:
+    """Return a browser/SAM-safe original with EXIF orientation stripped.
+
+    COCO coordinates are stored in the raw pixel coordinate space used by PIL and
+    SAM2. Some iPhone originals carry an EXIF orientation tag that browsers apply
+    visually, which rotates the displayed image away from those coordinates. The
+    cached display copy preserves the raw pixels but strips EXIF metadata.
+    """
+    target = display_originals_dir() / filename
+    if target.exists() and target.stat().st_mtime >= original.stat().st_mtime:
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(original) as img:
+        save_kwargs: dict[str, Any] = {}
+        suffix = target.suffix.lower()
+        if suffix in {".jpg", ".jpeg"}:
+            save_kwargs.update({"quality": 95, "subsampling": 0, "optimize": True})
+            if img.mode not in {"RGB", "L"}:
+                img = img.convert("RGB")
+        img.save(target, **save_kwargs)
+    return target
 
 
 def resolve_thumbnail(filename: str, size: int = 160, stage: str = "curated") -> Path:

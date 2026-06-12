@@ -30,6 +30,7 @@ def main() -> int:
         run_sam2_with_box,
         run_sam2_with_boxes,
         run_sam2_with_point,
+        run_sam2_with_points,
         save_sam2_proposal,
     )
 
@@ -80,6 +81,9 @@ def main() -> int:
 
             if prompt_type == "point":
                 proposals = run_sam2_with_point(image_path, int(request.get("x", 0)), int(request.get("y", 0)), settings)
+                box_results = []
+            elif prompt_type == "points":
+                proposals = run_sam2_with_points(image_path, request.get("points", []), settings)
                 box_results = []
             elif prompt_type == "box":
                 proposals = run_sam2_with_box(image_path, request.get("box", [0, 0, 100, 100]), settings)

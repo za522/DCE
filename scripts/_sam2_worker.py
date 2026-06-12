@@ -49,6 +49,7 @@ def main():
     from src.sam_assist import (
         get_sam2_last_run_timing,
         run_sam2_with_point,
+        run_sam2_with_points,
         run_sam2_with_box,
         run_sam2_with_boxes,
         save_sam2_proposal,
@@ -61,6 +62,8 @@ def main():
             x = int(args.get("x", 0))
             y = int(args.get("y", 0))
             proposals = run_sam2_with_point(image_path, x, y, settings)
+        elif prompt_type == "points":
+            proposals = run_sam2_with_points(image_path, args.get("points", []), settings)
         elif prompt_type == "box":
             box = args.get("box", [0, 0, 100, 100])
             proposals = run_sam2_with_box(image_path, box, settings)

@@ -358,6 +358,16 @@ The Methodology can be organised around the three workstreams:
 
 This is clearer than treating the app, YOLO and cleanup workflow as disconnected sections.
 
+Preferred writing style for methodology subsections:
+
+- keep each subsection concise and argument-led;
+- start with the design problem created by the requirements and context;
+- state the proposed implementation as a method, not as a chatty build log;
+- justify key choices with relevant literature, standards, or established ML/design frameworks;
+- end with a compact table, protocol, or decision summary where useful.
+
+For example, the detection dataset protocol should read as: design problem -> framework-backed method -> experiment table. Avoid long descriptive paragraphs unless the detail is necessary for reproducibility.
+
 ### 5. Model Training and Evaluation
 
 - YOLO smoke test

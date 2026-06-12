@@ -4,13 +4,32 @@
 from __future__ import annotations
 
 import csv
+import json
 import shutil
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
-def write_dataset_yaml(export_root: Path) -> Path:
+def reset_output_dir(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+    for item in path.iterdir():
+        if item.is_dir():
+            shutil.rmtree(item)
+        else:
+            item.unlink()
+
+
+def class_names_from_coco() -> list[str]:
+    coco_path = PROJECT_ROOT / "data" / "annotations" / "coco_master.json"
+    if not coco_path.exists():
+        return ["vape", "lighter"]
+    coco = json.loads(coco_path.read_text(encoding="utf-8"))
+    categories = sorted(coco.get("categories", []), key=lambda item: int(item.get("id", 0)))
+    return [str(category.get("name") or f"class_{index}") for index, category in enumerate(categories)] or ["vape", "lighter"]
+
+
+def write_dataset_yaml(export_root: Path, class_names: list[str]) -> Path:
     yaml_path = export_root / "dataset.yaml"
     yaml_path.write_text(
         "\n".join([
@@ -18,9 +37,9 @@ def write_dataset_yaml(export_root: Path) -> Path:
             "train: all/images",
             "val: all/images",
             "test: all/images",
-            "nc: 1",
+            f"nc: {len(class_names)}",
             "names:",
-            "  0: vape",
+            *[f"  {index}: {name}" for index, name in enumerate(class_names)],
             "",
         ]),
         encoding="utf-8",
@@ -46,10 +65,11 @@ def main() -> None:
     labels_out = export_root / "all" / "labels"
     manifest_path = export_root / "export_manifest.csv"
 
-    if export_root.exists():
-        shutil.rmtree(export_root)
-    images_out.mkdir(parents=True, exist_ok=True)
-    labels_out.mkdir(parents=True, exist_ok=True)
+    reset_output_dir(images_out)
+    reset_output_dir(labels_out)
+    for stale_file in (manifest_path, export_root / "dataset.yaml"):
+        if stale_file.exists():
+            stale_file.unlink()
 
     rows: list[dict[str, str]] = []
     real_count = 0
@@ -97,7 +117,7 @@ def main() -> None:
                 "status": "exported",
             })
 
-    dataset_yaml = write_dataset_yaml(export_root)
+    dataset_yaml = write_dataset_yaml(export_root, class_names_from_coco())
     with manifest_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=[
             "filename",

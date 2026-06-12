@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Images, Loader2, Plus, RefreshCcw, Search, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Film, Images, Loader2, Plane, Plus, RefreshCcw, Search, Sparkles, UploadCloud, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 const CATEGORIES = ['positive', 'negative', 'hard_negative'];
@@ -114,6 +114,52 @@ function SyntheticObjectZoom({ item }) {
   );
 }
 
+function AssetPreviewStrip({ title, count, items = [], emptyText }) {
+  return (
+    <div className="asset-preview-strip">
+      <div className="asset-preview-head">
+        <strong>{title}</strong>
+        <span>{count ?? items.length}</span>
+      </div>
+      {items.length ? (
+        <div className="asset-preview-row">
+          {items.slice(0, 8).map((item) => (
+            <figure key={`${title}:${item.path || item.filename}`}>
+              {item.file_url ? <img src={item.file_url} alt="" loading="lazy" /> : <div className="missing-preview">No preview</div>}
+              <figcaption>{item.filename}</figcaption>
+            </figure>
+          ))}
+        </div>
+      ) : (
+        <p className="muted">{emptyText || 'No assets yet.'}</p>
+      )}
+    </div>
+  );
+}
+
+function UploadWell({ title, description, accept, busy, onUpload }) {
+  return (
+    <label className="upload-well">
+      <UploadCloud size={18} />
+      <span>
+        <strong>{title}</strong>
+        <small>{description}</small>
+      </span>
+      <input
+        type="file"
+        accept={accept}
+        multiple
+        disabled={busy}
+        onChange={(event) => {
+          const files = event.target.files;
+          if (files?.length) onUpload?.(files);
+          event.target.value = '';
+        }}
+      />
+    </label>
+  );
+}
+
 function DuplicateRules() {
   return (
     <section className="duplicate-rules">
@@ -218,6 +264,8 @@ export default function ImageCollectionPanel({
   suggestions,
   onRun,
   onGenerateSynthetic,
+  onUploadSyntheticAssets,
+  onImportUavvasteBackgrounds,
   onPreviewSyntheticTransforms,
   syntheticTransformPreview,
   onSyntheticDecision,
@@ -228,8 +276,11 @@ export default function ImageCollectionPanel({
   syntheticCleanupPreview,
   onRefreshSynthetic,
   onForceIngest,
+  onUploadRealImages,
+  onUploadRealVideos,
+  workflow = 'both',
 }) {
-  const [activeTab, setActiveTab] = useState('scrape');
+  const [activeTab, setActiveTab] = useState(workflow === 'synthetic' ? 'synthetic' : 'scrape');
   const [category, setCategory] = useState('positive');
   const [queryText, setQueryText] = useState('');
   const [maxImages, setMaxImages] = useState(2);
@@ -246,6 +297,8 @@ export default function ImageCollectionPanel({
   const [perspectiveWarp, setPerspectiveWarp] = useState(true);
   const [partialOcclusion, setPartialOcclusion] = useState(false);
   const [backgroundCategory, setBackgroundCategory] = useState('any');
+  const [foregroundSource, setForegroundSource] = useState('all');
+  const [backgroundSource, setBackgroundSource] = useState('all');
   const [objectsPerImage, setObjectsPerImage] = useState(1);
   const [noiseStrength, setNoiseStrength] = useState(7);
   const [shadowStrength, setShadowStrength] = useState(65);
@@ -260,6 +313,20 @@ export default function ImageCollectionPanel({
   const [selectedSynthetic, setSelectedSynthetic] = useState(new Set());
   const [syntheticLightbox, setSyntheticLightbox] = useState(null);
   const [showTransformPreview, setShowTransformPreview] = useState(false);
+  const [showAdvancedSynthetic, setShowAdvancedSynthetic] = useState(false);
+  const [photoUploadResult, setPhotoUploadResult] = useState(null);
+  const [videoUploadResult, setVideoUploadResult] = useState(null);
+  const [photoProgress, setPhotoProgress] = useState(null);
+  const [videoProgress, setVideoProgress] = useState(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoFiles, setVideoFiles] = useState([]);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
+  const [videoMeta, setVideoMeta] = useState(null);
+  const [frameInterval, setFrameInterval] = useState(1);
+  const [maxVideoFrames, setMaxVideoFrames] = useState(100);
+  const [skipNearDuplicates, setSkipNearDuplicates] = useState(false);
+  const [similarityThreshold, setSimilarityThreshold] = useState(96);
 
   useEffect(() => {
     const defaults = config?.queries?.[category] || [];
@@ -271,6 +338,16 @@ export default function ImageCollectionPanel({
       setMaxImages(Math.min(config.defaults.max_images_per_query, 2));
     }
   }, [config]);
+
+  useEffect(() => {
+    if (workflow === 'synthetic') setActiveTab('synthetic');
+    if (workflow === 'scrape') setActiveTab('scrape');
+    if (workflow === 'upload') setActiveTab('upload');
+  }, [workflow]);
+
+  useEffect(() => () => {
+    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+  }, [videoPreviewUrl]);
 
   useEffect(() => {
     if (activeTab !== 'synthetic' || !synthetic?.counts?.foregrounds || !onPreviewSyntheticCleanup) return undefined;
@@ -302,11 +379,14 @@ export default function ImageCollectionPanel({
     alpha_threshold: Number(alphaThreshold) || 0,
     padding: Number(cutoutPadding) || 0,
   };
-  const generatedItems = synthetic?.recent_images || [];
+  const generatedItems = synthetic?.pending_images || (synthetic?.recent_images || []).filter((item) => !['rejected', 'promoted'].includes(item.review_status));
   const visibleGeneratedItems = generatedItems.filter((item) => !['rejected', 'promoted'].includes(item.review_status));
   const selectedSyntheticList = visibleGeneratedItems
     .filter((item) => selectedSynthetic.has(item.filename))
     .map((item) => item.filename);
+  const estimatedVideoFrames = videoMeta?.duration
+    ? Math.min(Number(maxVideoFrames) || 0, Math.ceil(videoMeta.duration / Math.max(0.1, Number(frameInterval) || 1)))
+    : null;
 
   function updateScalePreset(value) {
     setScalePreset(value);
@@ -344,6 +424,8 @@ export default function ImageCollectionPanel({
       perspective_warp: perspectiveWarp,
       partial_occlusion: partialOcclusion,
       background_category: backgroundCategory,
+      foreground_source: foregroundSource,
+      background_source: backgroundSource,
       objects_per_image: Number(objectsPerImage) || 1,
       noise_strength: Number(noiseStrength) || 0,
       shadow_strength: Number(shadowStrength) || 0,
@@ -365,19 +447,22 @@ export default function ImageCollectionPanel({
     <section className="collection-panel">
       <div className="selected-title">
         <div>
-          <h2>Image Collection</h2>
-          <p>Collect real images or generate synthetic YOLO-ready positives.</p>
+          <h2>{workflow === 'synthetic' ? 'Synthetic Data' : 'Image Collection'}</h2>
+          <p>{workflow === 'synthetic' ? 'Create, review, and promote YOLO-ready synthetic vape positives.' : 'Collect real images into the review queue.'}</p>
         </div>
       </div>
 
-      <div className="collect-tabs" role="tablist" aria-label="Collect workflows">
+      {workflow === 'both' ? <div className="collect-tabs" role="tablist" aria-label="Collect workflows">
         <button className={activeTab === 'scrape' ? 'selected' : ''} onClick={() => setActiveTab('scrape')} role="tab" aria-selected={activeTab === 'scrape'}>
-          Web Scrape
+          Scraping
+        </button>
+        <button className={activeTab === 'upload' ? 'selected' : ''} onClick={() => setActiveTab('upload')} role="tab" aria-selected={activeTab === 'upload'}>
+          Upload
         </button>
         <button className={activeTab === 'synthetic' ? 'selected' : ''} onClick={() => setActiveTab('synthetic')} role="tab" aria-selected={activeTab === 'synthetic'}>
-          Synthetic Data
+          Synthetic
         </button>
-      </div>
+      </div> : null}
 
       {activeTab === 'scrape' ? (
         <>
@@ -507,150 +592,335 @@ export default function ImageCollectionPanel({
         </>
       ) : null}
 
-      {activeTab === 'synthetic' ? (
-        <section className="synthetic-panel">
-          <div className="synthetic-status-grid">
-            <SummaryMetric label="Vape cutouts" value={synthetic?.counts?.foregrounds ?? 0} />
-            <SummaryMetric label="Backgrounds" value={synthetic?.counts?.backgrounds ?? 0} />
-            <SummaryMetric label="Generated images" value={synthetic?.counts?.generated_images ?? 0} />
-          </div>
+      {activeTab === 'upload' ? (
+        <section className="upload-ingest-panel">
           <div className="export-warning">
-            <AlertTriangle size={17} />
-            <span>Synthetic images stay separate from curated real data. Review them before using them in training experiments.</span>
+            <UploadCloud size={17} />
+            <span>Uploaded photos and extracted video frames enter the same Review queue as scraped images. Review decides positive, hard negative, or reject.</span>
           </div>
-          <section className="collection-card">
-            <h2><Images size={17} /> Object Paste Generator</h2>
-            <div className="script-command">cutouts: {synthetic?.paths?.foregrounds || 'data/synthetic/foregrounds/vape_cutouts'}</div>
-            <div className="script-command">cleaned cutouts: {synthetic?.paths?.cleaned_foregrounds || 'data/synthetic/foregrounds/vape_cutouts_cleaned'}</div>
-            <div className="script-command">backgrounds: {synthetic?.paths?.backgrounds || 'data/synthetic/backgrounds'}</div>
-            <div className="script-command">output: {synthetic?.paths?.generated_images || 'data/synthetic/generated/images'}</div>
-            <div className="cutout-workflow">
-              <div className="cutout-workflow-head">
-                <div>
-                  <h3>Cutout cleanup preview</h3>
-                  <p>{synthetic?.foreground_quality?.risk_count ?? 0} of {synthetic?.foreground_quality?.count ?? 0} cutout(s) are flagged. Preview changes before writing cleaned copies.</p>
+          <div className="upload-ingest-grid">
+            <section className="collection-card">
+              <h2><Images size={17} /> Upload photos</h2>
+              <p className="muted">Use this for field photos, staged vape scenes, or manually collected image batches.</p>
+              <UploadWell
+                title="Upload image files"
+                description="JPG, PNG, WebP or HEIC. Files are resized, hashed, and added to Review."
+                accept="image/png,image/webp,image/jpeg,image/heic,image/heif,.heic,.heif"
+                busy={busy || photoUploading}
+                onUpload={async (files) => {
+                  setPhotoUploading(true);
+                  setPhotoProgress({ done: 0, total: files.length, phase: 'starting' });
+                  const result = await onUploadRealImages?.(files, setPhotoProgress);
+                  if (result) setPhotoUploadResult(result);
+                  setPhotoUploading(false);
+                }}
+              />
+              {photoProgress ? (
+                <div className="upload-progress">
+                  <div>
+                    <strong>{photoProgress.phase === 'complete' ? 'Photo upload complete' : photoProgress.phase === 'uploading' ? 'Uploading photos' : 'Preparing photos'}</strong>
+                    <span>{photoProgress.done || 0} / {photoProgress.total || 0}</span>
+                  </div>
+                  <div className="upload-progress-track">
+                    <span style={{ width: `${photoProgress.total ? Math.round((photoProgress.done / photoProgress.total) * 100) : 0}%` }} />
+                  </div>
                 </div>
-                <div className="cutout-status-pills">
-                  <span>Good {syntheticCleanupPreview?.counts?.good ?? 0}</span>
-                  <span>Flagged {syntheticCleanupPreview?.counts?.flagged ?? synthetic?.foreground_quality?.risk_count ?? 0}</span>
-                  <span>Cleaned {syntheticCleanupPreview?.counts?.cleaned ?? synthetic?.counts?.cleaned_foregrounds ?? 0}</span>
+              ) : null}
+              {photoUploadResult ? (
+                <div className="upload-result-card">
+                  <h3>Photo upload result</h3>
+                  <div className="collection-metrics">
+                    <SummaryMetric label="Batch ID" value={photoUploadResult.batch_id || 'unknown'} />
+                    <SummaryMetric label="Added to Review" value={photoUploadResult.uploaded || 0} />
+                    <SummaryMetric label="Skipped" value={photoUploadResult.skipped?.length || 0} />
+                  </div>
+                  {photoUploadResult.skipped?.length ? (
+                    <details>
+                      <summary>Skipped reason(s)</summary>
+                      <pre>{JSON.stringify(photoUploadResult.skipped, null, 2)}</pre>
+                    </details>
+                  ) : null}
                 </div>
-              </div>
+              ) : null}
+            </section>
 
-              <div className="cutout-help-grid">
-                <span>Checkerboard = transparent.</span>
-                <span>The box is computed from non-transparent pixels.</span>
-                <span>Default threshold 16 is a safe starting point for faint stains.</span>
-                <span>Default padding 8 keeps a small buffer so the vape is not clipped.</span>
-              </div>
-
+            <section className="collection-card">
+              <h2><Film size={17} /> Upload video</h2>
+              <p className="muted">Preview the clip, choose sampling, then extract representative frames into Review.</p>
+              <label className="upload-well">
+                <Film size={18} />
+                <span>
+                  <strong>Select video</strong>
+                  <small>MP4, MOV, WebM, AVI or MKV.</small>
+                </span>
+                <input
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/webm,video/x-msvideo,video/x-matroska"
+                  multiple
+                  disabled={busy || videoUploading}
+                onChange={(event) => {
+                    const files = Array.from(event.target.files || []);
+                    setVideoFiles(files);
+                    setVideoMeta(null);
+                    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+                    setVideoPreviewUrl(files[0] ? URL.createObjectURL(files[0]) : '');
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+              {videoPreviewUrl ? (
+                <div className="video-upload-preview">
+                  <video
+                    src={videoPreviewUrl}
+                    controls
+                    onLoadedMetadata={(event) => {
+                      const video = event.currentTarget;
+                      setVideoMeta({
+                        duration: video.duration || 0,
+                        width: video.videoWidth || 0,
+                        height: video.videoHeight || 0,
+                      });
+                    }}
+                  />
+                </div>
+              ) : null}
               <div className="collection-form synthetic-form">
                 <label>
-                  Alpha threshold
-                  <input type="number" min="0" max="254" value={alphaThreshold} onChange={(event) => setAlphaThreshold(event.target.value)} />
+                  Frame interval (seconds)
+                  <input type="number" min="0.25" max="10" step="0.25" value={frameInterval} onChange={(event) => setFrameInterval(event.target.value)} />
                 </label>
                 <label>
-                  Padding px
-                  <input type="number" min="0" max="80" value={cutoutPadding} onChange={(event) => setCutoutPadding(event.target.value)} />
+                  Max frames to keep
+                  <input type="number" min="1" max="1000" value={maxVideoFrames} onChange={(event) => setMaxVideoFrames(event.target.value)} />
+                </label>
+                <label>
+                  Skip near-identical frames
+                  <span className="field-toggle">
+                    <input type="checkbox" checked={skipNearDuplicates} onChange={(event) => setSkipNearDuplicates(event.target.checked)} />
+                    <small>{skipNearDuplicates ? 'On' : 'Off'}</small>
+                  </span>
+                </label>
+                <label className={!skipNearDuplicates ? 'muted-control' : ''}>
+                  Similarity threshold %
+                  <input type="number" min="70" max="99" value={similarityThreshold} disabled={!skipNearDuplicates} onChange={(event) => setSimilarityThreshold(event.target.value)} />
                 </label>
               </div>
-
-              <div className="cutout-filter-tabs" role="tablist" aria-label="Cutout status filter">
-                {[
-                  ['flagged', 'Flagged'],
-                  ['all', 'All'],
-                  ['cleaned', 'Cleaned'],
-                  ['good', 'Good'],
-                ].map(([value, label]) => (
-                  <button key={value} className={cutoutFilter === value ? 'selected' : ''} onClick={() => setCutoutFilter(value)}>
-                    {label}
-                  </button>
-                ))}
+              <div className="video-control-notes">
+                <span><strong>Frame interval</strong> samples the video over time.</span>
+                <span><strong>Max frames</strong> caps the review workload.</span>
+                <span><strong>Near-identical skip</strong> is optional. Leave it off when angle changes matter.</span>
               </div>
+              <div className="video-estimate">
+                <span>{videoMeta ? `${videoMeta.width}x${videoMeta.height}` : 'Resolution pending'}</span>
+                <span>{videoMeta ? `${videoMeta.duration.toFixed(1)}s duration` : 'Duration pending'}</span>
+                <strong>{estimatedVideoFrames !== null ? `About ${estimatedVideoFrames} frame(s) before optional near-duplicate skipping` : 'Select a video to estimate output'}</strong>
+              </div>
+              <button
+                className="primary"
+                disabled={busy || videoUploading || !videoFiles.length}
+                onClick={async () => {
+                  setVideoUploading(true);
+                  setVideoProgress({ done: 0, total: videoFiles.length, phase: 'starting' });
+                  const result = await onUploadRealVideos?.(videoFiles, {
+                    frame_interval_seconds: Number(frameInterval) || 1,
+                    max_frames: Number(maxVideoFrames) || 100,
+                    skip_near_duplicates: skipNearDuplicates,
+                    similarity_threshold: (Number(similarityThreshold) || 96) / 100,
+                  }, setVideoProgress);
+                  if (result) setVideoUploadResult(result);
+                  setVideoUploading(false);
+                }}
+              >
+                {videoUploading ? <Loader2 size={16} className="spin" /> : <Film size={16} />}
+                Extract frames to Review
+              </button>
+              {videoProgress ? (
+                <div className="upload-progress">
+                  <div>
+                    <strong>{videoProgress.phase === 'complete' ? 'Video upload complete' : videoProgress.phase === 'uploading' ? 'Uploading video' : 'Preparing video'}</strong>
+                    <span>{videoProgress.done || 0} / {videoProgress.total || 0}</span>
+                  </div>
+                  <div className="upload-progress-track">
+                    <span style={{ width: `${videoProgress.total ? Math.round((videoProgress.done / videoProgress.total) * 100) : 0}%` }} />
+                  </div>
+                </div>
+              ) : null}
+              {videoUploadResult ? (
+                <div className="upload-result-card">
+                  <h3>Video extraction result</h3>
+                  <div className="collection-metrics">
+                    <SummaryMetric label="Batch ID" value={videoUploadResult.batch_id || 'unknown'} />
+                    <SummaryMetric label="Extracted frames" value={videoUploadResult.extracted || 0} />
+                    <SummaryMetric label="Videos" value={videoUploadResult.videos?.length || 0} />
+                    <SummaryMetric label="Skipped" value={videoUploadResult.skipped?.length || 0} />
+                  </div>
+                  <details>
+                    <summary>Video extraction JSON</summary>
+                    <pre>{JSON.stringify(videoUploadResult, null, 2)}</pre>
+                  </details>
+                </div>
+              ) : null}
+            </section>
+          </div>
+        </section>
+      ) : null}
 
-              <div className="cutout-review-layout">
-                <div className="cutout-list">
-                  {visibleCutouts.map((item) => (
-                    <button
-                      key={item.filename}
-                      className={activeCutout?.filename === item.filename ? 'selected' : ''}
-                      onClick={() => setSelectedCutout(item.filename)}
-                    >
-                      <strong>{item.filename}</strong>
-                      <span className={`cutout-state ${item.status || (item.has_cleaned ? 'cleaned' : 'good')}`}>
-                        {item.status || (item.has_cleaned ? 'cleaned' : 'good')}
-                      </span>
+      {activeTab === 'synthetic' ? (
+        <section className="synthetic-panel">
+          <div className="export-warning">
+            <AlertTriangle size={17} />
+            <span>UAVVaste backgrounds are real drone frames; pasted vape labels are synthetic YOLO labels. COCO is not modified.</span>
+          </div>
+          <section className="synthetic-step-card">
+            <div className="synthetic-step-head">
+              <span>1</span>
+              <div>
+                <h2>Assets</h2>
+                <p>Upload reproducible inputs, or import UAVVaste drone frames as background context.</p>
+              </div>
+            </div>
+            <div className="synthetic-status-grid">
+              <SummaryMetric label="Vape cutouts" value={synthetic?.assets?.counts?.foregrounds ?? synthetic?.counts?.foregrounds ?? 0} />
+              <SummaryMetric label="Cleaned cutouts" value={synthetic?.assets?.counts?.cleaned_foregrounds ?? synthetic?.counts?.cleaned_foregrounds ?? 0} />
+              <SummaryMetric label="Uploaded backgrounds" value={synthetic?.assets?.counts?.uploaded_backgrounds ?? synthetic?.counts?.uploaded_backgrounds ?? 0} />
+              <SummaryMetric label="UAVVaste frames" value={synthetic?.assets?.counts?.uavvaste_backgrounds ?? synthetic?.counts?.uavvaste_backgrounds ?? 0} />
+            </div>
+            <div className="asset-action-grid">
+              <UploadWell
+                title="Upload vape cutouts"
+                description="Transparent PNG/WebP/JPG files used as pasted foregrounds."
+                accept="image/png,image/webp,image/jpeg"
+                busy={busy}
+                onUpload={(files) => onUploadSyntheticAssets?.('foreground', files)}
+              />
+              <UploadWell
+                title="Upload backgrounds"
+                description="Manual or internet backgrounds for non-UAV copy-paste runs."
+                accept="image/png,image/webp,image/jpeg"
+                busy={busy}
+                onUpload={(files) => onUploadSyntheticAssets?.('background', files)}
+              />
+              <button className="uavvaste-import-button" disabled={busy} onClick={() => onImportUavvasteBackgrounds?.()}>
+                {busy ? <Loader2 size={17} className="spin" /> : <Plane size={17} />}
+                Import UAVVaste backgrounds
+              </button>
+            </div>
+            <div className="asset-library-grid">
+              <AssetPreviewStrip title="Cutouts" count={synthetic?.assets?.counts?.foregrounds ?? synthetic?.counts?.foregrounds} items={synthetic?.assets?.foregrounds || synthetic?.foreground_previews || []} />
+              <AssetPreviewStrip title="Uploaded backgrounds" count={synthetic?.assets?.counts?.uploaded_backgrounds ?? synthetic?.counts?.uploaded_backgrounds} items={synthetic?.assets?.uploaded_backgrounds || []} emptyText="Upload backgrounds to make this source selectable." />
+              <AssetPreviewStrip title="UAVVaste drone frames" count={synthetic?.assets?.counts?.uavvaste_backgrounds ?? synthetic?.counts?.uavvaste_backgrounds} items={synthetic?.assets?.uavvaste_backgrounds || []} emptyText="Import UAVVaste to use real drone frames." />
+            </div>
+            <details className="cutout-cleanup-details">
+              <summary>Cutout cleanup</summary>
+              <div className="cutout-workflow compact-cutout-workflow">
+                <div className="cutout-workflow-head">
+                  <div>
+                    <h3>Clean transparent edges</h3>
+                    <p>{synthetic?.foreground_quality?.risk_count ?? 0} of {synthetic?.foreground_quality?.count ?? 0} cutout(s) are flagged. Cleaned copies are preferred at generation time.</p>
+                  </div>
+                  <div className="cutout-status-pills">
+                    <span>Good {syntheticCleanupPreview?.counts?.good ?? 0}</span>
+                    <span>Flagged {syntheticCleanupPreview?.counts?.flagged ?? synthetic?.foreground_quality?.risk_count ?? 0}</span>
+                    <span>Cleaned {syntheticCleanupPreview?.counts?.cleaned ?? synthetic?.counts?.cleaned_foregrounds ?? 0}</span>
+                  </div>
+                </div>
+                <div className="collection-form synthetic-form">
+                  <label>
+                    Alpha threshold
+                    <input type="number" min="0" max="254" value={alphaThreshold} onChange={(event) => setAlphaThreshold(event.target.value)} />
+                  </label>
+                  <label>
+                    Padding px
+                    <input type="number" min="0" max="80" value={cutoutPadding} onChange={(event) => setCutoutPadding(event.target.value)} />
+                  </label>
+                </div>
+                <div className="cutout-filter-tabs" role="tablist" aria-label="Cutout status filter">
+                  {[
+                    ['flagged', 'Flagged'],
+                    ['all', 'All'],
+                    ['cleaned', 'Cleaned'],
+                    ['good', 'Good'],
+                  ].map(([value, label]) => (
+                    <button key={value} className={cutoutFilter === value ? 'selected' : ''} onClick={() => setCutoutFilter(value)}>
+                      {label}
                     </button>
                   ))}
-                  {!visibleCutouts.length ? <div className="empty-cutouts">No cutouts in this filter.</div> : null}
                 </div>
-
-                <div className="cutout-detail">
-                  {activeCutout ? (
-                    <>
-                      <div className="cutout-detail-title">
-                        <div>
-                          <h3>{activeCutout.filename}</h3>
-                          <p>{activeCutout.has_cleaned ? 'Generation will use the cleaned copy for this cutout.' : 'Generation will use the original unless you save a cleaned copy.'}</p>
-                        </div>
-                        <span className={`cutout-state ${activeCutout.status || (activeCutout.has_cleaned ? 'cleaned' : 'good')}`}>
-                          {activeCutout.status || (activeCutout.has_cleaned ? 'cleaned' : 'good')}
+                <div className="cutout-review-layout">
+                  <div className="cutout-list">
+                    {visibleCutouts.map((item) => (
+                      <button key={item.filename} className={activeCutout?.filename === item.filename ? 'selected' : ''} onClick={() => setSelectedCutout(item.filename)}>
+                        <strong>{item.filename}</strong>
+                        <span className={`cutout-state ${item.status || (item.has_cleaned ? 'cleaned' : 'good')}`}>
+                          {item.status || (item.has_cleaned ? 'cleaned' : 'good')}
                         </span>
-                      </div>
-                      <div className="split-actions cutout-actions-top">
-                        <button
-                          className="primary"
-                          disabled={busy || !activeCutout.filename}
-                          onClick={() => onCleanSyntheticCutout?.(activeCutout.filename, cleanupPayload)}
-                        >
-                          <Sparkles size={16} /> Clean selected cutout
-                        </button>
-                        <button
-                          disabled={busy || !synthetic?.counts?.foregrounds}
-                          onClick={() => onCleanSyntheticCutouts?.(cleanupPayload)}
-                        >
-                          Clean all flagged
-                        </button>
-                        <button
-                          className="danger"
-                          disabled={busy || !activeCutout.has_cleaned}
-                          onClick={() => onResetSyntheticCutout?.(activeCutout.filename, cleanupPayload)}
-                        >
-                          Reset cleaned copy
-                        </button>
-                      </div>
-                      <div className="cutout-comparison-grid">
-                        <CutoutBoxPreview
-                          title="Original"
-                          src={activeCutout.original?.file_url || activeCutout.file_url}
-                          width={activeCutout.original?.width || activeCutout.quality?.width}
-                          height={activeCutout.original?.height || activeCutout.quality?.height}
-                          bbox={activeCutout.original?.bbox}
-                        />
-                        <CutoutBoxPreview
-                          title="Cleaned preview"
-                          src={activeCutout.preview?.file_url || activeCutout.cleaned_file_url}
-                          width={activeCutout.preview?.width}
-                          height={activeCutout.preview?.height}
-                          bbox={activeCutout.preview?.bbox}
-                          emptyText="Preview loading"
-                        />
-                      </div>
-                    </>
-                  ) : (
-                    <p className="muted">No cutout selected.</p>
-                  )}
+                      </button>
+                    ))}
+                    {!visibleCutouts.length ? <div className="empty-cutouts">No cutouts in this filter.</div> : null}
+                  </div>
+                  <div className="cutout-detail">
+                    {activeCutout ? (
+                      <>
+                        <div className="cutout-detail-title">
+                          <div>
+                            <h3>{activeCutout.filename}</h3>
+                            <p>{activeCutout.has_cleaned ? 'Generation will use the cleaned copy for this cutout.' : 'Generation will use the original unless you save a cleaned copy.'}</p>
+                          </div>
+                          <span className={`cutout-state ${activeCutout.status || (activeCutout.has_cleaned ? 'cleaned' : 'good')}`}>
+                            {activeCutout.status || (activeCutout.has_cleaned ? 'cleaned' : 'good')}
+                          </span>
+                        </div>
+                        <div className="split-actions cutout-actions-top">
+                          <button className="primary" disabled={busy || !activeCutout.filename} onClick={() => onCleanSyntheticCutout?.(activeCutout.filename, cleanupPayload)}>
+                            <Sparkles size={16} /> Clean selected
+                          </button>
+                          <button disabled={busy || !synthetic?.counts?.foregrounds} onClick={() => onCleanSyntheticCutouts?.(cleanupPayload)}>
+                            Clean all flagged
+                          </button>
+                          <button className="danger" disabled={busy || !activeCutout.has_cleaned} onClick={() => onResetSyntheticCutout?.(activeCutout.filename, cleanupPayload)}>
+                            Reset cleaned copy
+                          </button>
+                        </div>
+                        <div className="cutout-comparison-grid">
+                          <CutoutBoxPreview title="Original" src={activeCutout.original?.file_url || activeCutout.file_url} width={activeCutout.original?.width || activeCutout.quality?.width} height={activeCutout.original?.height || activeCutout.quality?.height} bbox={activeCutout.original?.bbox} />
+                          <CutoutBoxPreview title="Cleaned preview" src={activeCutout.preview?.file_url || activeCutout.cleaned_file_url} width={activeCutout.preview?.width} height={activeCutout.preview?.height} bbox={activeCutout.preview?.bbox} emptyText="Preview loading" />
+                        </div>
+                      </>
+                    ) : <p className="muted">No cutout selected.</p>}
+                  </div>
                 </div>
               </div>
+            </details>
+            <p className="muted">Accepted-mask cutouts from SAM2 annotations are planned as the next feedback-loop source.</p>
+          </section>
+
+          <section className="synthetic-step-card">
+            <div className="synthetic-step-head">
+              <span>2</span>
+              <div>
+                <h2>Generate</h2>
+                <p>Choose which foreground and background sources to combine, then create YOLO-labelled synthetic positives.</p>
+              </div>
             </div>
-            <div className="synthetic-settings-head">
-              <h3>Synthetic run settings</h3>
-              <p>Scale controls the vape's longest side compared with the background image width. Current default means roughly 4% to 18% of the image width. Blur and light noise make the paste less crisp.</p>
-            </div>
-            <div className="synthetic-control-surface">
+            <div className="synthetic-control-surface primary-synthetic-controls">
               <label>
                 Images to generate
                 <input type="number" min="1" max="500" value={syntheticCount} onChange={(event) => setSyntheticCount(event.target.value)} />
+              </label>
+              <label>
+                Cutout source
+                <select value={foregroundSource} onChange={(event) => setForegroundSource(event.target.value)}>
+                  <option value="all">All cutouts</option>
+                  <option value="uploaded">Uploaded cutouts</option>
+                </select>
+              </label>
+              <label>
+                Background source
+                <select value={backgroundSource} onChange={(event) => setBackgroundSource(event.target.value)}>
+                  <option value="all">All backgrounds</option>
+                  <option value="uploaded">Uploaded backgrounds</option>
+                  <option value="uavvaste">UAVVaste drone frames</option>
+                </select>
               </label>
               <label>
                 Scale preset
@@ -674,6 +944,10 @@ export default function ImageCollectionPanel({
               <RangeControl label="Min vape size" value={scaleMin} min="1" max="80" suffix="%" onChange={(value) => { setScalePreset('custom'); setScaleMin(value); }} />
               <RangeControl label="Max vape size" value={scaleMax} min="1" max="95" suffix="%" onChange={(value) => { setScalePreset('custom'); setScaleMax(value); }} />
               <RangeControl label="Objects per image" value={objectsPerImage} min="1" max="3" onChange={setObjectsPerImage} />
+            </div>
+            <details className="advanced-synthetic-settings" open={showAdvancedSynthetic} onToggle={(event) => setShowAdvancedSynthetic(event.currentTarget.open)}>
+              <summary>Advanced tuning</summary>
+              <div className="synthetic-control-surface">
               <RangeControl label="Max blur" value={blurMax} min="0" max="8" step="0.1" suffix="px" onChange={setBlurMax} />
               <label className="overwrite-toggle">
                 <input type="checkbox" checked={noise} onChange={(event) => setNoise(event.target.checked)} />
@@ -697,7 +971,8 @@ export default function ImageCollectionPanel({
               </label>
               <RangeControl label="Colour jitter" value={colorJitter} min="0" max="50" suffix="%" onChange={setColorJitter} />
               <RangeControl label="Hue shift" value={hueJitter} min="0" max="45" suffix="deg" onChange={setHueJitter} />
-            </div>
+              </div>
+            </details>
             <div className="split-actions">
               <button
                 className="primary"
@@ -716,7 +991,7 @@ export default function ImageCollectionPanel({
                   await onPreviewSyntheticTransforms?.(syntheticSettingsPayload({ limit: 8 }));
                 }}
               >
-                <Images size={16} /> Transform preview
+                <Images size={16} /> Preview cutout transforms only
               </button>
               <button disabled={busy} onClick={onRefreshSynthetic}>
                 <RefreshCcw size={16} /> Refresh assets
@@ -726,7 +1001,7 @@ export default function ImageCollectionPanel({
               <div className="transform-preview-panel">
                 <div className="panel-title-row">
                   <div>
-                    <h3>Transform Preview</h3>
+                    <h3>Cutout transform preview</h3>
                     <p className="muted">Baseline cutout beside the current slider settings. These previews are temporary and are not added to the dataset.</p>
                   </div>
                   <button onClick={() => setShowTransformPreview(false)}>Hide</button>
@@ -759,11 +1034,20 @@ export default function ImageCollectionPanel({
             ) : null}
             {!synthetic?.ready ? <p className="muted">Add transparent vape PNGs and empty backgrounds to enable generation.</p> : null}
           </section>
-          <section className="collection-summary">
+          <section className="synthetic-step-card">
             <div className="selected-title synthetic-review-title">
               <div>
-                <h2>Synthetic Review</h2>
-                {synthetic?.latest_run ? <p className="muted">Run {synthetic.latest_run.run_id}: {visibleGeneratedItems.length} pending of {synthetic?.counts?.generated_images ?? synthetic.latest_run.generated} generated. Promote good samples or use the X to remove weak ones from this grid.</p> : <p className="muted">No synthetic run yet.</p>}
+                <div className="synthetic-step-head inline-step-head">
+                  <span>3</span>
+                  <div>
+                    <h2>Review & Promote</h2>
+                    {synthetic?.latest_run ? (
+                      <p className="muted">
+                        Run {synthetic.latest_run.run_id}: showing {visibleGeneratedItems.length} pending image(s) from {synthetic?.counts?.pending_generated_images ?? 0} pending total, {synthetic?.counts?.generated_images ?? synthetic.latest_run.generated} generated overall.
+                      </p>
+                    ) : <p className="muted">No synthetic run yet.</p>}
+                  </div>
+                </div>
               </div>
               <div className="metadata-actions">
                 <button disabled={busy || selectedSyntheticList.length !== 1} onClick={() => onSyntheticDecision?.('promote', selectedSyntheticList[0])}>Promote selected</button>

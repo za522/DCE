@@ -19,11 +19,11 @@ function displayValue(value) {
   return String(value);
 }
 
-export default function SystemMetadataPanel({ metadata, title = 'System Metadata' }) {
+export default function SystemMetadataPanel({ metadata, title = 'System Metadata', compact = false }) {
   if (!metadata) return null;
 
   return (
-    <section className="system-metadata-panel">
+    <section className={compact ? 'system-metadata-panel compact-system-metadata-panel' : 'system-metadata-panel'}>
       <h2>{title}</h2>
       <div className="system-metadata-grid">
         {SYSTEM_FIELDS.map((field) => (

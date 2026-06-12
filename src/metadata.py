@@ -73,12 +73,12 @@ VALID_SPLITS = {"train", "val", "test"}
 VALID_OBJECT_CLASSES = {"vape", "none"}
 VALID_CAPTURE_TYPES = {"product_photo", "overhead_photo", "drone_frame", "video_frame", "ground_context", "composite", "ai_generated", "unknown"}
 VALID_ANNOTATION_TYPES = {"none", "bbox", "polygon", "mask", "obb"}
-VALID_SURFACES = {"grass", "pavement", "gravel", "leaves", "soil", "curb", "indoor", "unknown"}
+VALID_SURFACES = {"grass", "pavement", "soil", "curb", "unknown"}
 VALID_CONDITIONS = {"intact", "crushed", "dirty", "wet", "partial", "unknown"}
 VALID_SCALE_BANDS = {"small", "medium", "large", "unknown"}
 VALID_HEIGHT_BANDS = {"close", "low", "medium", "high", "unknown"}
 VALID_BACKGROUND_CLUTTER = {"low", "medium", "high", "unknown"}
-VALID_MOTION_BLUR = {"none", "low", "medium", "high", "unknown"}
+VALID_MOTION_BLUR = {"none", "slight", "high", "unknown"}
 VALID_SYNTHETIC_METHODS = {"none", "object_paste", "ai_generated", "style_transfer", "unknown"}
 
 

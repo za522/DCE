@@ -46,6 +46,7 @@ def main():
     coco_dict = load_coco(args.master_json)
     
     images_by_id = {img["id"]: img for img in coco_dict.get("images", [])}
+    valid_category_ids = {category.get("id") for category in coco_dict.get("categories", [])}
     anns_by_img_id = defaultdict(list)
     for ann in coco_dict.get("annotations", []):
         anns_by_img_id[ann["image_id"]].append(ann)
@@ -107,8 +108,8 @@ def main():
         
         for ann in anns:
             cat_id = ann.get("category_id")
-            if cat_id != 1:
-                log_error(f"Annotation {ann.get('id')} has invalid category_id {cat_id} (expected 1)", filename)
+            if cat_id not in valid_category_ids:
+                log_error(f"Annotation {ann.get('id')} has invalid category_id {cat_id} (not present in COCO categories)", filename)
                 
             bbox = ann.get("bbox")
             if not bbox or len(bbox) != 4:

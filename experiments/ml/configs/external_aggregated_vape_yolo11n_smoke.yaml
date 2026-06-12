@@ -1,0 +1,33 @@
+experiment_name: external_aggregated_vape_yolo11n_smoke
+description: Smoke-train YOLO11n on the aggregated external vape-only YOLO pool.
+
+model:
+  family: yolo
+  candidate: yolo11n
+  pretrained: coco
+  weights: yolo11n.pt
+
+data:
+  source_dataset: experiments/ml/results/external_vape_aggregated_vape_only/yolo_pool
+  split_dir: experiments/ml/results/external_vape_aggregated_vape_only/splits/default_70_20_10
+  dataset_yaml: experiments/ml/results/external_vape_aggregated_vape_only/splits/default_70_20_10/dataset.yaml
+  class_names:
+    0: vape
+
+training:
+  epochs: 3
+  image_size: 640
+  batch_size: 4
+  seed: 42
+  device: auto
+  workers: 0
+
+output:
+  project: experiments/ml/results/external_vape_aggregated_vape_only/yolo_runs
+  name: yolo11n_external_agg_e3_img640
+  exist_ok: true
+
+notes:
+  - Smoke run only. This verifies the train/validation/test pipeline on the aggregated external vape-only dataset.
+  - The dataset is single-class YOLO: 0 = vape.
+  - Later dissertation experiments should compare this against UAVape real-only and real-plus-synthetic variants.

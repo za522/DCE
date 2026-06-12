@@ -18,7 +18,13 @@ def sam2_status() -> dict[str, Any]:
     return {"available": available, "message": message}
 
 
-def run_proposal(filename: str, prompt_type: str, point: dict[str, int] | None = None, box: list[float] | None = None) -> dict[str, Any]:
+def run_proposal(
+    filename: str,
+    prompt_type: str,
+    point: dict[str, int] | None = None,
+    box: list[float] | None = None,
+    points: list[dict[str, int]] | None = None,
+) -> dict[str, Any]:
     status = sam2_status()
     if not status["available"]:
         return {"error": status["message"], "sam2": status}
@@ -32,6 +38,15 @@ def run_proposal(filename: str, prompt_type: str, point: dict[str, int] | None =
             "x": int(point["x"]),
             "y": int(point["y"]),
         }) or run_sam2_subprocess(str(image_path), prompt_type="point", point_xy=(int(point["x"]), int(point["y"])))
+    elif prompt_type == "points":
+        if not points:
+            return {"error": "points prompt requires at least one point"}
+        normalized_points = [[int(item["x"]), int(item["y"])] for item in points]
+        result = run_sam2_warm({
+            "image_path": str(image_path),
+            "prompt_type": "points",
+            "points": normalized_points,
+        }) or run_sam2_subprocess(str(image_path), prompt_type="points", points_xy=normalized_points)
     elif prompt_type == "box":
         if not box or len(box) != 4:
             return {"error": "box prompt requires [x1, y1, x2, y2]"}

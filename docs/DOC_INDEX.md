@@ -13,6 +13,7 @@ Use this page as the map for the project docs.
 
 - `UI_PRODUCT_SPEC.md` - product direction and UI workflow.
 - `AI_DRAFT_PROPOSALS.md` - GroundingDINO + SAM2 annotation draft workflow.
+- `UAVAPE_ENGINE_METRICS_AND_DESIGN_SPEC.md` - user-facing metrics, design specification, discussion points, and future work for the dataset construction engine.
 
 ## Synthetic Data
 
@@ -21,6 +22,7 @@ Use this page as the map for the project docs.
 ## Detection Methodology
 
 - `DETECTION_METHODOLOGY_FLOW.md` - abstract and implementation-level ML flowcharts, dataset variant plan, model-selection plan, and evaluation method.
+- `ENGINE_VALIDATION_METRICS.md` - metrics for validating dataset construction, SAM2 annotation friction, metadata correction, audit/export integrity, and downstream YOLO performance.
 - `../experiments/ml/README.md` - practical scripts and experiment folder layout.
 - `../experiments/ml/external_vape_smoke_pipeline_notes.md` - notes from the external COCO smoke pipeline.
 - `../experiments/ml/model_evaluation_research_notes.md` - evaluation metric and detector research notes.
@@ -40,4 +42,3 @@ Use this page as the map for the project docs.
 - `../external_datasets/notes/dataset_notes.md` - local notes on inspected external datasets.
 - `../experiments/dataset_inspection/README.md` - dataset inspection utilities.
 - `../experiments/dataset_inspection/dataset_unification_notes.md` - notes on combining datasets.
-

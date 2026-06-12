@@ -139,9 +139,19 @@ def run_sam2_with_point(
     image_path: str, x: int, y: int, settings: Dict[str, Any]
 ) -> List[Dict[str, Any]]:
     """Run SAM 2 with a foreground point prompt. Returns list of proposals."""
+    return run_sam2_with_points(image_path, [[x, y]], settings)
+
+
+def run_sam2_with_points(
+    image_path: str, points_xy: List[List[int]], settings: Dict[str, Any]
+) -> List[Dict[str, Any]]:
+    """Run SAM 2 with one or more foreground point prompts."""
     global _SAM2_LAST_RUN_TIMINGS
     import torch
     from PIL import Image
+
+    if not points_xy:
+        return []
 
     timings: Dict[str, Any] = {}
     load_start = time.perf_counter()
@@ -154,8 +164,9 @@ def run_sam2_with_point(
     img_w, img_h = image.size
     timings["image_load_seconds"] = time.perf_counter() - image_start
 
-    point_coords = np.array([[x, y]], dtype=np.float32)
-    point_labels = np.array([1], dtype=np.int32)
+    normalized_points = [[int(point[0]), int(point[1])] for point in points_xy]
+    point_coords = np.array(normalized_points, dtype=np.float32)
+    point_labels = np.ones((len(normalized_points),), dtype=np.int32)
 
     inference_start = time.perf_counter()
     with torch.inference_mode():
@@ -168,25 +179,28 @@ def run_sam2_with_point(
     timings["inference_seconds"] = time.perf_counter() - inference_start
 
     proposals = []
+    fallback_proposals = []
     score_threshold = settings.get("sam_assist", {}).get("score_threshold", 0.5)
     max_det = settings.get("sam_assist", {}).get("max_detections_per_image", 5)
 
     for i in range(len(scores)):
         score = float(scores[i])
-        if score < score_threshold:
-            continue
         mask = masks[i]
         bbox = mask_to_bbox(mask)
         segmentation = mask_to_polygon(mask)
         if bbox[2] <= 0 or bbox[3] <= 0:
             continue
-        clicked_inside_mask = bool(mask[y, x]) if 0 <= y < mask.shape[0] and 0 <= x < mask.shape[1] else False
-        proposals.append({
+        prompt_hits = [
+            bool(mask[point_y, point_x]) if 0 <= point_y < mask.shape[0] and 0 <= point_x < mask.shape[1] else False
+            for point_x, point_y in normalized_points
+        ]
+        proposal = {
             "source": "sam2",
             "backend": "sam2",
             "status": "proposal",
-            "prompt_type": "point",
-            "point_coords": [x, y],
+            "prompt_type": "points" if len(normalized_points) > 1 else "point",
+            "point_coords": normalized_points[-1],
+            "prompt_points": normalized_points,
             "image_filename": os.path.basename(image_path),
             "image_width": img_w,
             "image_height": img_h,
@@ -194,9 +208,19 @@ def run_sam2_with_point(
             "segmentation": segmentation,
             "score": score,
             "mask_index": i,
-            "mask_contains_prompt": clicked_inside_mask,
+            "mask_contains_prompt": all(prompt_hits),
+            "mask_contains_prompt_points": prompt_hits,
             "_mask_array": mask,
-        })
+        }
+        fallback_proposals.append(proposal)
+        if score >= score_threshold:
+            proposals.append(proposal)
+
+    if not proposals and len(normalized_points) > 1:
+        proposals = sorted(fallback_proposals, key=lambda p: p["score"], reverse=True)[:1]
+        for proposal in proposals:
+            proposal["below_score_threshold"] = True
+            proposal["score_threshold"] = score_threshold
 
     proposals.sort(key=lambda p: p["score"], reverse=True)
     _SAM2_LAST_RUN_TIMINGS = timings
@@ -451,6 +475,7 @@ def run_sam2_subprocess(
     image_path: str,
     prompt_type: str = "point",
     point_xy: Optional[Tuple[int, int]] = None,
+    points_xy: Optional[List[List[int]]] = None,
     box_xyxy: Optional[List[float]] = None,
     boxes_xyxy: Optional[List[List[float]]] = None,
 ) -> Dict[str, Any]:
@@ -474,6 +499,8 @@ def run_sam2_subprocess(
     if prompt_type == "point" and point_xy:
         cmd_args["x"] = point_xy[0]
         cmd_args["y"] = point_xy[1]
+    elif prompt_type == "points" and points_xy:
+        cmd_args["points"] = points_xy
     elif prompt_type == "box" and box_xyxy:
         cmd_args["box"] = box_xyxy
     elif prompt_type == "boxes" and boxes_xyxy:

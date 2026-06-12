@@ -26,7 +26,14 @@ def create_coco_skeleton() -> dict[str, Any]:
             {
                 "id": 1,
                 "name": "vape",
-                "supercategory": "litter"
+                "supercategory": "litter",
+                "color": "#19e17a"
+            },
+            {
+                "id": 2,
+                "name": "lighter",
+                "supercategory": "litter",
+                "color": "#f59e0b"
             }
         ]
     }
@@ -72,6 +79,7 @@ def validate_coco(coco_dict: dict[str, Any]) -> list[str]:
             warnings.append(f"Image {img['id']} missing width/height.")
             
     ann_ids = set()
+    valid_category_ids = {category.get("id") for category in coco_dict.get("categories", [])}
     for ann in coco_dict["annotations"]:
         if "id" not in ann:
             warnings.append("Annotation missing id.")
@@ -87,8 +95,8 @@ def validate_coco(coco_dict: dict[str, Any]) -> list[str]:
             
         if "category_id" not in ann:
             warnings.append(f"Annotation {ann['id']} missing category_id.")
-        elif ann["category_id"] != 1:
-            warnings.append(f"Annotation {ann['id']} has invalid category_id {ann['category_id']} (expected 1 for vape).")
+        elif ann["category_id"] not in valid_category_ids:
+            warnings.append(f"Annotation {ann['id']} has invalid category_id {ann['category_id']} (not present in categories).")
             
         if "bbox" not in ann or len(ann["bbox"]) != 4:
             warnings.append(f"Annotation {ann['id']} has invalid/missing bbox.")
@@ -135,7 +143,7 @@ def merge_coco(master_coco: dict[str, Any], new_coco: dict[str, Any]) -> dict[st
 def coco_to_yolo(coco_dict: dict[str, Any]) -> dict[str, list[str]]:
     """
     Convert COCO annotations to YOLO format mapping.
-    Maps COCO category_id 1 -> YOLO class_id 0.
+    Maps COCO category_id 1 -> YOLO class_id 0 and category_id 2 -> YOLO class_id 1.
     
     Returns:
         dict mapping image file_name -> list of YOLO label strings.

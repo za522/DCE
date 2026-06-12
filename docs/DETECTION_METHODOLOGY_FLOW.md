@@ -166,49 +166,19 @@ Recommended ladder:
    - Group results by metadata fields such as surface, lighting, occlusion, clutter, viewpoint, scale band, and motion blur.
    - Purpose: make the dissertation contribution more specific than a single mAP number.
 
-## Current Planned Dataset Strategy
+## Model Evaluation Dataset Protocol
 
-The current detection plan is to train a **single-class vape detector** rather than a multi-class cigarette/person/vape detector. External datasets may contain classes such as `Cigarette`, `Person`, and `Vape`, but UAVape's target class is `vape`. Therefore, external datasets should be filtered or remapped so that:
+The detector methodology responds to a specific design problem: disposable vapes are small, visually diverse objects whose colour, brand, geometry and condition vary substantially, while many common distractors such as highlighters, pens, batteries, wrappers and cigarette litter are visually similar. To build a robust lightweight detector, UAVape therefore treats its data sources as distinct experimental domains rather than a single undifferentiated dataset. Real UAVape images form the target domain; external vape datasets provide auxiliary visual diversity; promoted synthetic composites provide controlled augmentation; and hard negatives provide an explicit mechanism for suppressing false positives. This follows source-aware dataset organisation used in standard machine-learning split structures, group-aware splitting to reduce leakage between related samples, and domain-generalisation reasoning in which training sources may differ from the target deployment distribution ([Hugging Face dataset splits](https://huggingface.co/docs/dataset-viewer/en/configs_and_splits), [scikit-learn grouped cross-validation](https://scikit-learn.org/stable/modules/cross_validation.html), [domain generalisation survey](https://arxiv.org/abs/2103.03097)).
 
-- vape annotations are kept and remapped to YOLO class `0`;
-- non-vape annotations such as cigarette/person are discarded as object labels;
-- images with no vape annotations can optionally be kept as negative or hard-negative examples if they are useful and do not contain unlabelled vapes;
-- each image keeps source/provenance metadata so later analysis can separate real, synthetic, external, and negative sources.
-
-In this context, **provenance** means recording where each image came from and how it entered the training pool. Useful provenance fields include:
-
-| Field | Example values | Purpose |
-| --- | --- | --- |
-| `source_type` | `uavape_real`, `synthetic`, `external`, `hard_negative` | Allows performance comparison by data source. |
-| `source_dataset` | `UAVape`, `Roboflow Vape Smoke`, `synthetic_copy_paste` | Records the dataset or generation process. |
-| `annotation_origin` | `human_coco`, `synthetic_generated`, `external_converted` | Explains how labels were produced. |
-| `metadata_available` | `true`, `false` | Indicates whether metadata-based error analysis is possible. |
-| `split` | `train`, `val`, `test` | Records experimental assignment. |
-
-This is important because the final dataset will likely combine several sources:
-
-- scraped and curated UAVape real images;
-- human-reviewed UAVape vape annotations;
-- promoted synthetic copy-paste images with automatic YOLO labels;
-- external vape datasets converted into a single-class `vape` format;
-- false-positive and hard-negative images containing vape-like objects but no vape label.
-
-The recommended approach is **not** to blindly merge all data once. Instead, construct controlled dataset variants so the dissertation can measure which sources actually help.
-
-## Planned Dataset Variants / Ablation Design
-
-The proposed experiment should compare dataset variants such as:
+The proposed implementation is therefore a fixed-target-test ablation protocol. Related samples are grouped before splitting where possible, for example by source dataset, scraped URL, synthetic run, background frame, or duplicate hash. Synthetic samples are used as train-time augmentation rather than final test evidence, because testing on generated images would measure the generator as much as real-world vape detection. Hard negatives are introduced through an error-driven loop: train a baseline detector, identify false positives on distractor images, manually verify that these are true negatives, then add them as empty-label YOLO training images. This is consistent with synthetic-data caution in object detection and hard-negative mining practice for reducing false positives ([synthetic object-detection training methodology](https://arxiv.org/abs/2405.19822), [hard example mining for object detection](https://arxiv.org/abs/1808.04285)).
 
 | Variant | Training data | Validation data | Test data | Purpose |
 | --- | --- | --- | --- | --- |
-| A: Real-only baseline | UAVape real annotated images + real negatives | Real UAVape validation | Held-out real UAVape test | Establish baseline. |
-| B: Real + external | Real UAVape + filtered external vape data | Real UAVape validation | Held-out real UAVape test | Test whether public external data improves real vape detection. |
-| C: Real + synthetic | Real UAVape + promoted synthetic data | Real UAVape validation | Held-out real UAVape test | Test whether copy-paste synthetic data helps real detection. |
-| D: Real + external + synthetic | Real UAVape + filtered external + promoted synthetic | Real UAVape validation | Held-out real UAVape test | Test combined data expansion. |
-
-The held-out test set should ideally remain real UAVape imagery. This avoids accidentally reporting performance on synthetic or externally biased imagery as if it were real deployment performance.
-
-Synthetic and external data can be included in training, but their value should be tested through these variants. If synthetic data improves validation and held-out real test performance, it supports the dissertation argument. If it does not help, the result is still useful because it shows the limits of synthetic augmentation.
+| E1: Real-only baseline | Real UAVape positives + real negatives | Real UAVape validation | Held-out real UAVape test | Establish target-domain baseline. |
+| E2: Real + external | Real UAVape + filtered external vape data | Real UAVape validation | Held-out real UAVape test | Test whether external diversity improves target performance. |
+| E3: Real + synthetic | Real UAVape + promoted synthetic composites | Real UAVape validation | Held-out real UAVape test | Test whether generated augmentation transfers to real imagery. |
+| E4: Real + external + synthetic | Real UAVape + external + promoted synthetic | Real UAVape validation | Held-out real UAVape test | Test combined data expansion. |
+| E5: Hard-negative refinement | Best previous mix + verified hard negatives | Real validation + hard-negative stress set | Real test + hard-negative stress set | Test whether false-positive suppression improves precision without unacceptable recall loss. |
 
 ## Planned Model And Tuning Strategy
 

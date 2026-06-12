@@ -7,9 +7,6 @@ export const METADATA_FIELDS = [
   'lighting',
   'occlusion',
   'background_clutter',
-  'condition',
-  'scale_band',
-  'viewpoint',
   'motion_blur',
 ];
 
@@ -30,27 +27,40 @@ export default function MetadataPanel({
   onSave,
   onRefreshSuggestion,
   onRegenerateSuggestion,
+  compact = false,
 }) {
   const [draft, setDraft] = useState({});
   const [dirty, setDirty] = useState(false);
+  const [dirtyFields, setDirtyFields] = useState(new Set());
 
   useEffect(() => {
     setDraft(metadata || {});
     setDirty(false);
+    setDirtyFields(new Set());
   }, [metadata]);
 
-  function updateField(field, value) {
+  async function updateField(field, value, saveNow = false) {
     setDraft((current) => ({ ...current, [field]: value }));
     setDirty(true);
+    setDirtyFields((current) => new Set([...current, field]));
+    if (saveNow && onSave) {
+      await onSave({ [field]: value ?? 'unknown' });
+      setDirtyFields((current) => {
+        const next = new Set(current);
+        next.delete(field);
+        setDirty(next.size > 0);
+        return next;
+      });
+    }
   }
 
-  function acceptField(field) {
+  async function acceptField(field) {
     const suggestion = suggestionFor(suggestionStatus?.suggestion, field);
     if (!suggestion || suggestion.value === 'unknown') return;
-    updateField(field, suggestion.value);
+    await updateField(field, suggestion.value, true);
   }
 
-  function acceptAllSuggestions() {
+  async function acceptAllSuggestions() {
     const suggestion = suggestionStatus?.suggestion;
     if (!suggestion?.fields) return;
     const next = { ...draft };
@@ -62,9 +72,28 @@ export default function MetadataPanel({
     });
     setDraft(next);
     setDirty(true);
+    setDirtyFields(new Set(METADATA_FIELDS));
+    await onSave(METADATA_FIELDS.reduce((updates, field) => {
+      updates[field] = next[field] ?? 'unknown';
+      return updates;
+    }, {}));
+    setDirty(false);
+    setDirtyFields(new Set());
+  }
+
+  async function saveDirtyFields() {
+    const fieldsToSave = METADATA_FIELDS.filter((field) => dirtyFields.has(field));
+    if (!fieldsToSave.length) return;
+    await onSave(fieldsToSave.reduce((updates, field) => {
+      updates[field] = draft[field] ?? 'unknown';
+      return updates;
+    }, {}));
+    setDirty(false);
+    setDirtyFields(new Set());
   }
 
   const suggestion = suggestionStatus?.suggestion;
+  const suggestionRunning = ['queued', 'running'].includes(suggestionStatus?.status);
   const hasUsableSuggestions = METADATA_FIELDS.some((field) => {
     const fieldSuggestion = suggestionFor(suggestion, field);
     return fieldSuggestion?.value && fieldSuggestion.value !== 'unknown';
@@ -72,25 +101,30 @@ export default function MetadataPanel({
 
   return (
     <>
-      <SystemMetadataPanel metadata={metadata} />
-      <section className="metadata-panel">
+      <section className={compact ? 'metadata-panel compact-metadata-panel' : 'metadata-panel'}>
         <h2>
           Failure-Mode Metadata
           <span className="metadata-actions">
             <button
+              className="compact-button secondary"
+              disabled={!metadata || busy || suggestionRunning || !onRegenerateSuggestion}
+              onClick={onRegenerateSuggestion}
+            >
+              <Sparkles size={15} /> Run AI
+            </button>
+            <button
               className="compact-button"
               disabled={!metadata || !hasUsableSuggestions || busy}
               onClick={acceptAllSuggestions}
+              title="Accept suggested values and log AI-vs-human metadata review rows."
             >
-              <Check size={15} /> Accept AI
+              <Check size={15} /> Accept AI + Save
             </button>
             <button
               className="compact-button"
               disabled={!metadata || !dirty || busy}
-              onClick={() => onSave(METADATA_FIELDS.reduce((updates, field) => {
-                updates[field] = draft[field] ?? 'unknown';
-                return updates;
-              }, {}))}
+              onClick={saveDirtyFields}
+              title="Save only fields changed manually in this panel."
             >
               <Save size={15} /> Save
             </button>
@@ -111,7 +145,7 @@ export default function MetadataPanel({
               <button className="compact-button secondary" disabled={busy || !onRefreshSuggestion} onClick={onRefreshSuggestion}>
                 <RefreshCw size={14} /> Refresh
               </button>
-              <button className="compact-button secondary" disabled={busy || ['queued', 'running'].includes(suggestionStatus?.status)} onClick={onRegenerateSuggestion}>
+              <button className="compact-button secondary" disabled={busy || suggestionRunning || !onRegenerateSuggestion} onClick={onRegenerateSuggestion}>
                 <Sparkles size={14} /> Regenerate
               </button>
             </div>
@@ -134,7 +168,8 @@ export default function MetadataPanel({
                 </label>
                 <select
                   value={draft[field] ?? 'unknown'}
-                  onChange={(event) => updateField(field, event.target.value)}
+                  onChange={(event) => updateField(field, event.target.value, true)}
+                  disabled={busy}
                 >
                   {(options?.[field] || ['unknown']).map((value) => (
                     <option key={value} value={value}>{value}</option>
@@ -156,6 +191,7 @@ export default function MetadataPanel({
           </div>
         ) : null}
       </section>
+      <SystemMetadataPanel metadata={metadata} compact={compact} />
     </>
   );
 }

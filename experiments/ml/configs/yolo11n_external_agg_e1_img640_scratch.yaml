@@ -1,0 +1,33 @@
+experiment_name: yolo11n_external_agg_e1_img640_scratch
+description: Runnable scratch YOLO11n experiment on the aggregated external vape-only YOLO pool.
+
+model:
+  family: yolo
+  candidate: yolo11n
+  pretrained: coco
+  weights: yolo11n.pt
+
+data:
+  source_dataset: /Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/experiments/ml/results/external_vape_aggregated_vape_only/yolo_pool
+  split_dir: /Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/experiments/ml/results/external_vape_aggregated_vape_only/splits/default_70_20_10_scratch
+  dataset_yaml: /Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/experiments/ml/results/external_vape_aggregated_vape_only/splits/default_70_20_10_scratch/dataset.yaml
+  class_names:
+    0: vape
+
+training:
+  epochs: 1
+  image_size: 640
+  batch_size: 4
+  seed: 42
+  device: auto
+  workers: 0
+
+output:
+  project: /Users/zainahmad/.gemini/antigravity/scratch/vape-detection-dataset/experiments/ml/results/external_vape_aggregated_vape_only/yolo_runs
+  name: yolo11n_external_agg_e1_img640_scratch
+  exist_ok: true
+
+notes:
+  - Generated from 03_external_dataset_detection_pipeline.ipynb.
+  - Single-class detection: 0 = vape.
+  - Validation metrics are for tuning; held-out test metrics are for final reporting.

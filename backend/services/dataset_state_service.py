@@ -77,6 +77,11 @@ def _yolo_label_counts() -> dict[str, int]:
     return {"yolo_label_file_count": len(files), "yolo_bbox_count": boxes}
 
 
+def _yolo_label_exists(filename: str) -> bool:
+    label_path = PROJECT_ROOT / "data" / "yolo_export" / "all" / "labels" / f"{Path(filename).stem}.txt"
+    return label_path.exists()
+
+
 def _status_from_artifact(path: Path) -> str:
     return "last artifact exists" if path.exists() else "not run or no artifact"
 
@@ -289,6 +294,308 @@ def dataset_state() -> dict[str, Any]:
             "yolo_zero_warning": yolo["yolo_label_file_count"] == 0 and yolo["yolo_bbox_count"] == 0,
         },
         "consistency_warnings": warnings,
+    }
+
+
+def _batch_key(record: dict[str, Any]) -> tuple[str, str, str]:
+    upload_batch_id = record.get("upload_batch_id") or record.get("batch_id")
+    if upload_batch_id:
+        if str(upload_batch_id).startswith("upload_video_"):
+            return ("upload_video", str(upload_batch_id), f"Video upload {str(upload_batch_id).replace('upload_video_', '')}")
+        return ("upload_photo", str(upload_batch_id), f"Photo upload {str(upload_batch_id).replace('upload_photo_', '')}")
+    if record.get("source_type") == "web":
+        query = record.get("query") or "unknown query"
+        return ("scrape", str(query), f"Scrape: {query}")
+    source_type = record.get("source_type") or "unknown"
+    return ("source", str(source_type), str(source_type).replace("_", " ").title())
+
+
+def _average(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
+def _metadata_batch_metrics(filenames: list[str]) -> dict[str, Any]:
+    from .metadata_suggestion_service import REVIEW_FIELDS, review_log_path, suggestion_log_path
+
+    filename_set = set(filenames)
+    latest_suggestions: dict[str, dict[str, Any]] = {}
+    for row in _read_jsonl(suggestion_log_path()):
+        filename = row.get("filename")
+        if filename in filename_set and row.get("status") == "suggested":
+            latest_suggestions[filename] = row
+
+    confidences_by_field: dict[str, list[float]] = defaultdict(list)
+    value_counts_by_field: dict[str, Counter[str]] = defaultdict(Counter)
+    low_confidence_counts: Counter[str] = Counter()
+    for suggestion in latest_suggestions.values():
+        for field, detail in (suggestion.get("fields") or {}).items():
+            if field not in REVIEW_FIELDS or not isinstance(detail, dict):
+                continue
+            confidence = detail.get("confidence")
+            if isinstance(confidence, int | float):
+                confidences_by_field[field].append(float(confidence))
+                if float(confidence) < float(suggestion.get("confidence_threshold") or 0.65):
+                    low_confidence_counts[field] += 1
+            value_counts_by_field[field][str(detail.get("value") or "unknown")] += 1
+
+    latest_review_rows: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in _read_jsonl(review_log_path()):
+        filename = row.get("filename")
+        field = row.get("field")
+        if filename in filename_set and field:
+            latest_review_rows[(filename, field)] = row
+    review_rows = list(latest_review_rows.values())
+    reviewed_by_field: Counter[str] = Counter()
+    changed_by_field: Counter[str] = Counter()
+    unchanged_by_field: Counter[str] = Counter()
+    correction_pairs_by_field: dict[str, Counter[str]] = defaultdict(Counter)
+    examples: list[dict[str, Any]] = []
+    for row in review_rows:
+        field = row.get("field") or "unknown"
+        reviewed_by_field[field] += 1
+        changed = row.get("accepted_unchanged") is False
+        if changed:
+            changed_by_field[field] += 1
+            pair = f"{row.get('ai_suggested_value', 'unknown')} -> {row.get('human_final_value', 'unknown')}"
+            correction_pairs_by_field[field][pair] += 1
+            if len(examples) < 12:
+                examples.append({
+                    "filename": row.get("filename"),
+                    "field": field,
+                    "ai_suggested_value": row.get("ai_suggested_value"),
+                    "human_final_value": row.get("human_final_value"),
+                    "ai_confidence": row.get("ai_confidence"),
+                })
+        else:
+            unchanged_by_field[field] += 1
+
+    confidence_values = [
+        value
+        for values in confidences_by_field.values()
+        for value in values
+    ]
+    correction_total = sum(changed_by_field.values())
+    reviewed_total = sum(reviewed_by_field.values())
+
+    fields: dict[str, Any] = {}
+    for field in sorted(set(REVIEW_FIELDS) | set(confidences_by_field) | set(reviewed_by_field)):
+        reviewed = reviewed_by_field[field]
+        changed = changed_by_field[field]
+        confidences = confidences_by_field[field]
+        fields[field] = {
+            "suggested": sum(value_counts_by_field[field].values()),
+            "reviewed": reviewed,
+            "changed": changed,
+            "unchanged": unchanged_by_field[field],
+            "correction_rate": changed / reviewed if reviewed else None,
+            "agreement_rate": unchanged_by_field[field] / reviewed if reviewed else None,
+            "avg_confidence": _average(confidences),
+            "low_confidence": low_confidence_counts[field],
+            "value_distribution": dict(value_counts_by_field[field].most_common()),
+            "correction_pairs": dict(correction_pairs_by_field[field].most_common(6)),
+        }
+
+    return {
+        "suggested_images": len(latest_suggestions),
+        "suggested_field_count": sum(len((row.get("fields") or {})) for row in latest_suggestions.values()),
+        "review_rows": reviewed_total,
+        "changed_rows": correction_total,
+        "unchanged_rows": reviewed_total - correction_total,
+        "avg_confidence": _average(confidence_values),
+        "correction_rate": correction_total / reviewed_total if reviewed_total else None,
+        "agreement_rate": (reviewed_total - correction_total) / reviewed_total if reviewed_total else None,
+        "fields": fields,
+        "changed_fields_ranked": changed_by_field.most_common(),
+        "correction_examples": examples,
+    }
+
+
+def batch_validation_summaries() -> dict[str, Any]:
+    from .annotation_session_service import iter_annotation_sessions
+    from .metadata_suggestion_service import metadata_statuses_for_filenames
+    from .sam2_review_service import (
+        interaction_correction_counts,
+        iter_sam2_events,
+        total_interaction_corrections,
+    )
+
+    records = [record for record in load_records() if record.get("filename")]
+    records_by_filename = {record["filename"]: record for record in records}
+
+    coco = load_coco_master()
+    coco_filename_by_id = {image.get("id"): image.get("file_name") for image in coco.get("images", [])}
+    annotation_counts_by_filename: Counter[str] = Counter()
+    for ann in coco.get("annotations", []):
+        filename = coco_filename_by_id.get(ann.get("image_id"))
+        if filename:
+            annotation_counts_by_filename[filename] += 1
+
+    metadata_statuses = metadata_statuses_for_filenames(list(records_by_filename))
+    sam2_events = iter_sam2_events()
+    annotation_sessions = iter_annotation_sessions()
+    sam2_events_by_filename: dict[str, Counter[str]] = defaultdict(Counter)
+    for event in sam2_events:
+        filename = event.get("filename")
+        if filename:
+            sam2_events_by_filename[filename][event.get("event", "unknown")] += 1
+
+    groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for record in records:
+        groups[_batch_key(record)].append(record)
+
+    summaries: list[dict[str, Any]] = []
+    for (source_type, key, label), items in sorted(groups.items(), key=lambda item: item[0][2].lower()):
+        filenames = [item["filename"] for item in items]
+        stage_counts = Counter(item.get("curation_stage") or "unknown" for item in items)
+        category_counts = Counter(item.get("image_category") or item.get("category") or "unknown" for item in items)
+        positive_filenames = [
+            item["filename"] for item in items
+            if (item.get("image_category") or item.get("category")) == "positive"
+        ]
+        annotated_positive_count = sum(
+            1 for filename in positive_filenames
+            if annotation_counts_by_filename.get(filename, 0) > 0
+        )
+        coco_annotation_count = sum(annotation_counts_by_filename.get(filename, 0) for filename in filenames)
+
+        status_counts = Counter(metadata_statuses.get(filename, {}).get("status", "unknown") for filename in filenames)
+        metadata_done = sum(status_counts.get(status, 0) for status in ["suggested", "reviewed", "complete", "human_edited"])
+        metadata_reviewed = sum(status_counts.get(status, 0) for status in ["reviewed", "complete", "human_edited"])
+        metadata_pending = sum(status_counts.get(status, 0) for status in ["queued", "running"])
+        metadata_missing = sum(status_counts.get(status, 0) for status in ["not_requested", "failed", "unknown"])
+        metadata_metrics = _metadata_batch_metrics(filenames)
+
+        sam_counts = Counter()
+        for filename in filenames:
+            sam_counts.update(sam2_events_by_filename.get(filename, {}))
+        proposal_created = sam_counts.get("proposal_created", 0)
+        proposal_accepted = sam_counts.get("proposal_accepted", 0)
+        proposal_reworked = (
+            sam_counts.get("proposal_cleared", 0)
+            + sam_counts.get("accepted_annotation_deleted", 0)
+            + sam_counts.get("polygon_edited", 0)
+        )
+        accepted_interactions = [
+            event.get("interaction")
+            for event in sam2_events
+            if event.get("filename") in filenames
+            and event.get("event") == "proposal_accepted"
+            and isinstance(event.get("interaction"), dict)
+            and event.get("interaction", {}).get("session_id")
+        ]
+        accepted_with_corrections = sum(
+            1 for interaction in accepted_interactions
+            if total_interaction_corrections(interaction) > 0 or interaction.get("first_click_success") is False
+        )
+        accepted_correction_breakdown = Counter()
+        for interaction in accepted_interactions:
+            accepted_correction_breakdown.update(interaction_correction_counts(interaction))
+        correction_events = sum(accepted_correction_breakdown.values()) + sam_counts.get("accepted_annotation_deleted", 0)
+        timed_accepts = [
+            float(interaction.get("time_to_accept_seconds"))
+            for interaction in accepted_interactions
+            if interaction.get("time_to_accept_seconds") is not None
+        ]
+
+        curated_training_files = [
+            item["filename"] for item in items
+            if item.get("curation_stage") == "curated"
+            and (item.get("image_category") or item.get("category")) in {"positive", "hard_negative"}
+        ]
+        curated_positive_files = [
+            item["filename"] for item in items
+            if item.get("curation_stage") == "curated"
+            and (item.get("image_category") or item.get("category")) == "positive"
+        ]
+        curated_hard_negative_files = [
+            item["filename"] for item in items
+            if item.get("curation_stage") == "curated"
+            and (item.get("image_category") or item.get("category")) == "hard_negative"
+        ]
+        yolo_ready_files = sum(1 for filename in curated_training_files if _yolo_label_exists(filename))
+        batch_sessions = [
+            session for session in annotation_sessions
+            if session.get("batch_key") == key
+        ]
+        session_seconds = [
+            float(session.get("duration_seconds") or 0)
+            for session in batch_sessions
+            if float(session.get("duration_seconds") or 0) > 0
+        ]
+        session_annotation_total = sum(int(session.get("accepted_annotations") or 0) for session in batch_sessions)
+        session_image_total = sum(int(session.get("unique_images_annotated") or 0) for session in batch_sessions)
+        session_modes = Counter(session.get("mode") or "unknown" for session in batch_sessions)
+
+        latest_timestamp = max([item.get("timestamp") or "" for item in items], default="")
+        summaries.append({
+            "key": key,
+            "label": label,
+            "source_type": source_type,
+            "latest_timestamp": latest_timestamp,
+            "counts": {
+                "total": len(items),
+                "review": stage_counts.get("review", 0),
+                "curated": stage_counts.get("curated", 0),
+                "rejected": stage_counts.get("rejected", 0),
+                "positive": category_counts.get("positive", 0),
+                "hard_negative": category_counts.get("hard_negative", 0),
+                "negative": category_counts.get("negative", 0),
+                "unknown_category": category_counts.get("unknown", 0),
+            },
+            "metadata": {
+                "done": metadata_done,
+                "reviewed": metadata_reviewed,
+                "pending": metadata_pending,
+                "missing_or_failed": metadata_missing,
+                "human_edited": status_counts.get("human_edited", 0),
+                "status_counts": dict(status_counts),
+                "metrics": metadata_metrics,
+            },
+            "annotation": {
+                "positive_images": len(positive_filenames),
+                "annotated_positive_images": annotated_positive_count,
+                "unannotated_positive_images": max(0, len(positive_filenames) - annotated_positive_count),
+                "coco_annotations": coco_annotation_count,
+                "sessions": {
+                    "session_count": len(batch_sessions),
+                    "total_time_seconds": sum(session_seconds),
+                    "accepted_annotations": session_annotation_total,
+                    "unique_images_annotated": session_image_total,
+                    "mean_seconds_per_annotation": (sum(session_seconds) / session_annotation_total) if session_annotation_total else None,
+                    "mean_seconds_per_image": (sum(session_seconds) / session_image_total) if session_image_total else None,
+                    "modes": dict(session_modes),
+                    "latest_session_finished_at": max([session.get("finished_at") or "" for session in batch_sessions], default=""),
+                },
+            },
+            "sam2": {
+                "proposal_created": proposal_created,
+                "proposal_accepted": proposal_accepted,
+                "proposal_reworked": proposal_reworked,
+                "accept_rate": proposal_accepted / proposal_created if proposal_created else None,
+                "rework_rate": proposal_reworked / proposal_created if proposal_created else None,
+                "first_click_accuracy": (1 - (accepted_with_corrections / len(accepted_interactions))) if accepted_interactions else None,
+                "interaction_efficiency": (len(accepted_interactions) / (len(accepted_interactions) + correction_events)) if (len(accepted_interactions) + correction_events) else None,
+                "correction_events": correction_events,
+                "correction_breakdown": {
+                    **dict(accepted_correction_breakdown),
+                    "accepted_annotation_deletes": sam_counts.get("accepted_annotation_deleted", 0),
+                    "unaccepted_proposal_clears": max(0, sam_counts.get("proposal_cleared", 0) - accepted_correction_breakdown.get("proposal_clears", 0)),
+                },
+                "mean_time_to_accept_seconds": (sum(timed_accepts) / len(timed_accepts)) if timed_accepts else None,
+                "fca_status": "available" if accepted_interactions else "requires newly accepted annotations with interaction history",
+            },
+            "export": {
+                "training_candidate_files": len(curated_training_files),
+                "yolo_ready_files": yolo_ready_files,
+                "positive_yolo_files": sum(1 for filename in curated_positive_files if _yolo_label_exists(filename)),
+                "hard_negative_yolo_files": sum(1 for filename in curated_hard_negative_files if _yolo_label_exists(filename)),
+            },
+        })
+
+    return {
+        "ok": True,
+        "summary_count": len(summaries),
+        "summaries": summaries,
     }
 
 

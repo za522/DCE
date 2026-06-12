@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 
 from src.metadata import load_all, update_record, update_records_batch
 
@@ -13,9 +14,6 @@ FAILURE_MODE_FIELDS = {
     "lighting",
     "occlusion",
     "background_clutter",
-    "condition",
-    "scale_band",
-    "viewpoint",
     "motion_blur",
 }
 
@@ -24,16 +22,12 @@ FIELD_SETTING_KEYS = {
     "lighting": None,
     "occlusion": None,
     "background_clutter": "valid_background_clutter",
-    "condition": "valid_conditions",
-    "scale_band": "valid_scale_bands",
-    "viewpoint": None,
     "motion_blur": "valid_motion_blur",
 }
 
 DEFAULT_FIELD_OPTIONS = {
-    "lighting": ["daylight", "overcast", "dusk", "shadow", "artificial", "unknown"],
+    "lighting": ["daylight", "overcast", "shadowed", "unknown"],
     "occlusion": ["none", "partial", "heavy", "unknown"],
-    "viewpoint": ["top_down", "oblique", "ground_level", "unknown"],
 }
 
 
@@ -182,9 +176,12 @@ def sync_from_annotation_count(filename: str, count: int, annotation_types: list
     if not record:
         return
     is_positive = record.get("image_category", record.get("category")) == "positive"
+    now = datetime.now(timezone.utc).isoformat()
     update_metadata_for_filename(filename, {
         "num_vapes": count,
         "has_vape": bool(count) or is_positive,
         "label_status": "labelled" if count > 0 else ("needs_label" if is_positive else "unlabelled"),
         "annotation_type": annotation_types if annotation_types else "none",
+        "annotation_updated_at": now,
+        "last_annotated_at": now,
     })
