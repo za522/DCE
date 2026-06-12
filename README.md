@@ -2,7 +2,7 @@
 
 UAVape is a research-grade dataset and perception infrastructure project for disposable vape litter detection. The coded system is currently a dataset engine: it collects images, curates positives/negatives/hard negatives, adds failure-mode metadata, supports SAM-assisted COCO annotation, and exports YOLO-ready data.
 
-UAVape is **not** a physical cleaning robot. It is the upstream perception and decision-support infrastructure for hazardous vape litter detection. The future project layer converts model detections into cleanup intelligence: map points, heatmaps, evidence crops, and task lists that can help cleaners, councils, facilities teams, environmental monitoring companies, or future robots prioritise interventions.
+UAVape is the upstream perception and decision-support infrastructure for hazardous vape litter detection. The future project layer converts model detections into cleanup intelligence: map points, heatmaps, evidence crops, and task lists that can help cleaners, councils, facilities teams, environmental monitoring companies, or future robots prioritise interventions.
 
 For a guided entry point, start with [START_HERE.md](START_HERE.md). For dataset download/restore instructions, see [DATASET_ACCESS.md](DATASET_ACCESS.md). For current implementation status and roadmap, see [PROJECT_STATUS.md](PROJECT_STATUS.md). For the documentation map, see [docs/DOC_INDEX.md](docs/DOC_INDEX.md). For the UI/product direction, see [docs/UI_PRODUCT_SPEC.md](docs/UI_PRODUCT_SPEC.md). For GroundingDINO + SAM2 draft proposal details, see [docs/AI_DRAFT_PROPOSALS.md](docs/AI_DRAFT_PROPOSALS.md). For a concise stage-level implementation record, see [CHANGELOG.md](CHANGELOG.md).
 
