@@ -1,8 +1,18 @@
-# UAVape Project Status
+# UAVape Project Status and Historical Implementation Log
 
-This is the live tracking document for current implementation state, decisions, known issues, and next steps. Keep `README.md` stable and use this file for day-to-day project status. For the UI/product structure, see [docs/UI_PRODUCT_SPEC.md](docs/UI_PRODUCT_SPEC.md). For the concise aggregate implementation record, see [CHANGELOG.md](CHANGELOG.md).
+This document separates the completed study status from the preserved earlier implementation log. Use the README and linked final evidence for current project scope. For the UI/product structure, see [docs/UI_PRODUCT_SPEC.md](docs/UI_PRODUCT_SPEC.md). For the concise aggregate implementation record, see [CHANGELOG.md](CHANGELOG.md).
 
-## Current Project State
+## Completed study status — 3 December 2026
+
+The dataset engine supported a completed two-class detector study: 1,204 real images, 2,040 boxes, a 16-configuration model benchmark, eight source-ablation recipes and a held-out test. The selected YOLO26s@1280 combined recipe achieved vape AP50 0.882 and AP50–95 0.685 on 184 test images. A separate cleaner workflow prototype was implemented and evaluated through walkthroughs; live UAV/municipal integration remains future work.
+
+Read the [current README](README.md), [updated ML notes](experiments/ml/README.md), [final research evidence](https://github.com/za522/UAVape) and [cleanup prototype](https://github.com/za522/Cleaner-Workflow-UI) for the completed scope. The source utilities retained here include earlier single-class work and do not alone reproduce the final two-class study.
+
+## Historical implementation snapshot
+
+**The remainder is preserved development history.** Its “current” counts, blockers, tiny-dataset statements, planned detector experiments and unimplemented cleanup-layer descriptions refer to an earlier stage. They are not the final dataset inventory, present study status or a fresh verification of the app. Use the linked final evidence above for results.
+
+### Project state at the earlier checkpoint
 
 UAVape is upstream perception and decision-support infrastructure for hazardous disposable vape litter detection. It is not a physical cleaning robot.
 

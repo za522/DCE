@@ -4,6 +4,8 @@ UAVape is a React/FastAPI dataset engine and ML experiment workspace for disposa
 
 This repository is meant to share the **code, methodology, configuration, and documentation**. Most image datasets, generated samples, model weights, and experiment outputs are local artifacts and should not be pushed to GitHub by default.
 
+The completed study used 1,204 real images and two classes (vape/lighter), followed by model selection, source ablations and held-out evaluation. [UAVape](https://github.com/za522/UAVape) holds the final research evidence; [Cleaner-Workflow-UI](https://github.com/za522/Cleaner-Workflow-UI) holds the separate workflow prototype. Earlier planning documents in this snapshot are historical and should not override the final results linked from the README.
+
 ## Recommended Reading Order
 
 For a new collaborator or a coding assistant, read these first:
@@ -62,7 +64,7 @@ Audit / Export
   -> optionally build real + promoted synthetic YOLO pool
 
 Experiments
-  -> assemble single-class vape datasets
+  -> assemble datasets (retained single-class utilities predate the final two-class study)
   -> train YOLO variants
   -> evaluate precision, recall, mAP, and failure modes
 ```

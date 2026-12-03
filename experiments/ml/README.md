@@ -1,123 +1,47 @@
 # UAVape ML Experiments
 
-This folder is intentionally separate from the React/FastAPI dataset engine.
+The detector study is complete. The earlier single-class plan and tiny smoke test in this directory were development stages, not the final research result.
 
-The app is responsible for collecting, curating, annotating, auditing, and exporting datasets. This `experiments/ml/` area is for dataset assembly, split generation, YOLO training, evaluation, notebooks, and experiment comparison.
+The dataset engine handles collection, curation, annotation, metadata and export. This directory retains early dataset assembly, split, training, evaluation and comparison utilities. The final study used a **two-class** dataset (`0 = vape`, `1 = lighter`) and is documented in the separate [UAVape research repository](https://github.com/za522/UAVape).
 
-Do not commit trained weights, model checkpoints, experiment runs, or downloaded public datasets. Result folders are ignored and should be regenerated locally.
+## Completed study
 
-## Inputs
+- Real-data freeze: 1,204 images, 1,328 vape boxes and 712 lighter boxes.
+- Real train/validation/test images: 837 / 183 / 184, with no shared recorded group keys in the split audit.
+- Detector selection: 16 configurations across YOLOv8, YOLO11 and YOLO26, varying scale and resolution.
+- Source ablation: eight recipes using real-only training and additions of 88/177/355 scraped or synthetic images, plus a combined 355 + 355 recipe.
+- Selected detector: YOLO26s at 1280 pixels, full-frame. Scraped/synthetic additions were training-only; validation and test remained real.
+- Selected recipe validation vape AP50 / AP50–95: 0.922 / 0.737.
+- Held-out test vape AP50 / AP50–95: **0.882 / 0.685**, on 184 images containing 420 total two-class instances.
 
-The primary UAVape input is the unsplit YOLO annotation pool exported by:
+See the [dataset and split audit](https://github.com/za522/UAVape/blob/main/research_notes/UAVAPE_CURRENT_DATASET_AUDIT.md), [ablation protocol/results](https://github.com/za522/UAVape/blob/main/research_notes/UAVAPE_V4_DATA_ABLATION_RESULTS.md) and [report results](https://github.com/za522/UAVape/blob/main/report/overleaf_draft_review/Sections/6_evaluation_results.tex). The ablation note also explains the completed real-only baseline and a recovered short run that must not be substituted for it. Validation evaluation used 302 effective instances after Ultralytics removed one duplicate label from the 303 exported validation boxes.
+
+## Retained utilities and reproduction boundary
+
+| Utility | Purpose |
+|---|---|
+| `scripts/inspect_external_coco.py` | Inspect external COCO data |
+| `scripts/convert_external_coco_to_yolo.py` | Convert external annotations |
+| `scripts/make_splits.py` | Generate dataset splits |
+| `scripts/assemble_single_class_yolo_dataset.py` | Earlier single-class dataset assembly; not the final two-class freeze |
+| `scripts/train_yolo.py` | Config-driven Ultralytics training |
+| `scripts/evaluate_yolo.py` | Validation/test evaluation |
+| `scripts/summarize_yolo_run.py`, `scripts/compare_runs.py` | Summarise and compare experiment outputs |
+| `scripts/convert_percent_py_to_ipynb.py` | Convert notebook-style Python without execution |
+
+The final run notebook, selected artifacts and research notes are in [UAVape](https://github.com/za522/UAVape). Neither repository alone is a fully packaged, clean-clone reproduction of every final run: data freezes, dependencies, checkpoints and original run configuration must be matched explicitly. Do not run the earlier single-class assembler and label its output as the final two-class experiment.
+
+## Dataset-engine inputs
 
 ```bash
 python3 scripts/export_coco_to_yolo_pool.py
 ```
 
-Expected pool layout:
+This exports `data/yolo_export/all/images/`, `all/labels/`, `dataset.yaml` and `export_manifest.csv`. Splitting belongs to the experiment workflow. Promoted synthetic images/labels and their provenance manifest are kept separately under `data/synthetic/promoted/`. External taxonomies and licences must be inspected before class mapping or merging.
 
-```text
-data/yolo_export/all/images/
-data/yolo_export/all/labels/
-data/yolo_export/dataset.yaml
-data/yolo_export/export_manifest.csv
-```
+## Historical pipeline smoke test
 
-The ML scripts generate train/val/test splits from this pool. Split decisions belong here, not in the React/FastAPI app.
-
-Synthetic data can also be promoted by the app into:
-
-```text
-data/synthetic/promoted/images/
-data/synthetic/promoted/labels/
-data/synthetic/promoted/synthetic_promotion_manifest.csv
-```
-
-The mixed-export path can combine real exported labels with promoted synthetic labels while keeping provenance in a manifest.
-
-## Planned Experiments
-
-1. COCO-pretrained YOLO -> UAVape
-   - Start with YOLO11n and YOLO11s.
-   - Optionally run YOLOv8n/YOLOv8s as historical/reference baselines.
-
-2. UAVVaste -> UAVape transfer learning
-   - Train or fine-tune on UAVVaste, then fine-tune/evaluate on UAVape.
-   - UAVVaste may help with aerial litter scale, clutter, and viewpoint.
-   - It may not help vape specificity because UAVVaste uses a generic `rubbish` class.
-
-3. Hard-negative ablation
-   - Compare models trained with and without curated hard negatives.
-   - Goal: measure whether hard negatives reduce false positives on visually similar non-vape litter.
-
-4. Metadata/failure-mode evaluation
-   - Report performance by UAVape metadata fields:
-     `surface`, `lighting`, `occlusion`, `background_clutter`, `condition`, `scale_band`, `viewpoint`, and `motion_blur`.
-
-## Public Dataset Caution
-
-Public litter datasets should not be blindly merged into UAVape. Their class taxonomies, viewpoints, annotation types, and licenses differ.
-
-Use provenance and mapping fields when converting public datasets:
-
-- `original_dataset_name`
-- `original_class_name`
-- `mapped_class_name`
-- `conversion_confidence`
-- `source_type`
-- `annotation_type`
-
-## Directory Layout
-
-```text
-experiments/ml/
-  configs/      # experiment configs
-  scripts/      # conversion, assembly, split, train, evaluate utilities
-  notebooks/    # notebook-style analysis and report figures
-  results/      # ignored experiment outputs; .gitkeep only
-```
-
-## Current Scripts
-
-- `inspect_external_coco.py` - inspect COCO datasets and save summary artifacts.
-- `convert_external_coco_to_yolo.py` - convert external COCO annotations into YOLO labels.
-- `make_splits.py` - create train/validation/test splits.
-- `assemble_single_class_yolo_dataset.py` - build single-class `vape` dataset variants with provenance tracking.
-- `train_yolo.py` - train Ultralytics YOLO from a YAML config.
-- `evaluate_yolo.py` - evaluate a trained model on validation or held-out test splits.
-- `summarize_yolo_run.py` - summarize run metrics.
-- `convert_percent_py_to_ipynb.py` - convert notebook-style `# %%` Python files into `.ipynb` files without executing them.
-
-## Current Methodology Direction
-
-The current detector plan is a single-class vape detector:
-
-```text
-0 = vape
-```
-
-External datasets with extra classes, such as cigarette/person/vape, should be filtered so only vape labels are retained. Non-vape images can be used as hard negatives when appropriate.
-
-Recommended dataset variants:
-
-1. `real_only`
-2. `real_plus_external`
-3. `real_plus_synthetic`
-4. `real_plus_external_plus_synthetic`
-
-Where possible, keep non-real sources train-only so validation/test metrics remain anchored to real UAVape-style data. See `../../docs/DETECTION_METHODOLOGY_FLOW.md` for the dissertation-facing version of this plan.
-
-## Tiny YOLO Smoke Test
-
-The smoke test is only for pipeline verification:
-
-```text
-COCO annotations -> YOLO pool export -> tiny split -> YOLO training -> predictions/results
-```
-
-It is not a real model experiment. The current annotated dataset is very small, so accuracy numbers are not meaningful. Real experiments should wait until UAVape has hundreds of annotated images and a deliberate train/val/test strategy.
-
-Run sequence:
+These commands verify early pipeline plumbing only; their three-epoch results are not research performance evidence:
 
 ```bash
 python3 scripts/export_coco_to_yolo_pool.py
@@ -126,12 +50,4 @@ python3 experiments/ml/scripts/train_yolo_smoke.py
 python3 experiments/ml/scripts/predict_yolo_smoke.py
 ```
 
-Smoke-test defaults:
-
-- input pool: `data/yolo_export/all/`
-- split output: `data/yolo_export/smoke/`
-- training output: `experiments/ml/results/smoke_uavape_yolo*`
-- model: YOLO11n if available, otherwise YOLOv8n fallback
-- epochs: 3
-
-Later real experiments will compare YOLO11n/YOLO11s, optional YOLOv8 references, hard-negative ablations, synthetic-data ablations, external-data ablations, and metadata/failure-mode evaluation.
+Keep locally generated weights, checkpoints, full datasets and result directories out of this source repository. Share data through the documented dataset-access route and publish selected evidence deliberately in the research repository.

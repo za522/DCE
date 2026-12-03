@@ -2,6 +2,14 @@
 
 This log summarises major implementation stages for coding handoff, dissertation project-management evidence, and reflection. It records design decisions and pivots rather than every small code edit.
 
+## 3 December 2026 — Public documentation aligned with completed research
+
+- Replaced the early-stage README framing with the dataset-engine contributions, final dataset counts, detector benchmark, source ablations and correctly separated validation/test scores.
+- Linked the separate research/model-evidence and cleaner-prototype repositories.
+- Corrected the ML README's obsolete single-class/tiny-dataset status while preserving the smoke test as development tooling.
+- Marked the earlier project-status log as historical rather than presenting its old counts and future-work statements as current.
+- Documented reproduction, capture-domain and prototype limitations. Documentation-only change; training and application runtime were not rerun.
+
 ## Stage 0: Dataset Pipeline Foundations
 
 The first stage established the Python-first dataset construction pipeline:
